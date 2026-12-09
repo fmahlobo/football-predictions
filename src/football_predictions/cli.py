@@ -1,0 +1,207 @@
+"""CLI: download | backtest | predict."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from .config import DEFAULT_FROM_SEASON, DEFAULT_LEAGUES
+from .download import download_all
+from .features import FeatureConfig
+from .fixture import predict_fixture
+from .models import ModelConfig
+from .pipeline import _latest_played_date, finalize, get_league_model, predict_fixtures_file, run_backtest, train_and_save_models
+
+
+def _leagues_arg(value: str | None) -> list[str]:
+    if not value:
+        return DEFAULT_LEAGUES
+    return [v.strip().upper() for v in value.split(",") if v.strip()]
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="football-predictions",
+                                     description="Football prediction pipeline (football-data.co.uk odds & results)")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p = sub.add_parser("download", help="download season CSVs")
+    p.add_argument("--leagues", default=None, help="comma-separated div codes, e.g. E0,SP1 (default: all configured)")
+    p.add_argument("--from-season", default=DEFAULT_FROM_SEASON)
+    p.add_argument("--to-season", default=None)
+    p.add_argument("--data-root", default="soccer-data")
+    p.add_argument("--force", action="store_true")
+
+    p = sub.add_parser("backtest", help="features + walk-forward backtest + metrics + fixture predictions")
+    p.add_argument("--leagues", default=None)
+    p.add_argument("--from-season", default=DEFAULT_FROM_SEASON)
+    p.add_argument("--to-season", default=None)
+    p.add_argument("--data-root", default="soccer-data")
+    p.add_argument("--clean-dir", default="clean-data")
+    p.add_argument("--model", choices=["hist", "gb"], default="hist")
+    # Defaults = adopted Phase-5 config (sigmoid / v2 / blend-1X2-only / HL730).
+    p.add_argument("--calibration", choices=["isotonic", "sigmoid", "none"], default="sigmoid")
+    p.add_argument("--feature-set", choices=["v1", "v2"], default="v2")
+    p.add_argument("--blend", choices=["none", "inner"], default="inner")
+    p.add_argument("--blend-btts", action=argparse.BooleanOptionalAction, default=False)
+    p.add_argument("--poisson-half-life-days", type=float, default=730.0)
+    p.add_argument("--stacking", action="store_true", help="add OOF Poisson lambdas as GBM features")
+    p.add_argument("--elo-tuning-file", default=None, help="CSV from scripts/elo_tuning.py with per-league selected Elo params")
+    p.add_argument("--step", type=int, default=500)
+    p.add_argument("--start-frac", type=float, default=0.5)
+    p.add_argument("--no-download", action="store_true", help="do not download missing season files")
+    p.add_argument("--fresh", action="store_true", help="clear previous per-league parts before running")
+
+    p = sub.add_parser("finalize", help="assemble final CSVs/metrics from clean-data/parts/")
+    p.add_argument("--clean-dir", default="clean-data")
+
+    p = sub.add_parser("train-models", help="train full models per league and save to models/<LEAGUE>.joblib")
+    p.add_argument("--leagues", default=None)
+    p.add_argument("--data-root", default="soccer-data")
+    p.add_argument("--models-dir", default="models")
+    p.add_argument("--model", choices=["hist", "gb"], default="hist")
+    p.add_argument("--elo-tuning-file", default=None)
+
+    p = sub.add_parser("fetch-fixtures", help="fetch upcoming fixtures (Guardian + FootyStats) into a CSV")
+    p.add_argument("--days", type=int, default=7)
+    p.add_argument("--start", default=None, help="YYYY-MM-DD (default: today)")
+    p.add_argument("--out", default="soccer-data/fixtures.csv")
+    p.add_argument("--leagues", default=None, help="comma-separated div codes to keep, e.g. E0,SP1 (default: all mapped)")
+    p.add_argument("--no-footystats", action="store_false", dest="footystats",
+                   help="skip FootyStats leagues (N1/P1/B1); Guardian only")
+
+    p = sub.add_parser("predict-fixtures", help="batch-predict a manual fixtures CSV (date,league,home,away)")
+    p.add_argument("--file", required=True, help="e.g. soccer-data/fixtures.csv")
+    p.add_argument("--data-root", default="soccer-data")
+    p.add_argument("--models-dir", default="models")
+    p.add_argument("--clean-dir", default="clean-data")
+    p.add_argument("--refresh-models", action="store_true", help="retrain saved models even if present")
+    p.add_argument("--odds", action="store_true", help="enrich with The Odds API consensus prices (needs THE_ODDS_API_KEY)")
+    p.add_argument("--odds-regions", default="eu", help="comma-separated regions, e.g. eu,uk (default eu)")
+
+    p = sub.add_parser("predict", help="predict one fixture (uses saved model if present, else trains+saves it)")
+    p.add_argument("--league", required=True, help="div code, e.g. E0")
+    p.add_argument("--home", required=True)
+    p.add_argument("--away", required=True)
+    p.add_argument("--date", required=True, help="YYYY-MM-DD")
+    p.add_argument("--data-root", default="soccer-data")
+    p.add_argument("--models-dir", default="models")
+    p.add_argument("--model", choices=["hist", "gb"], default="hist")
+    p.add_argument("--refresh-models", action="store_true", help="retrain the saved model even if present")
+
+    args = parser.parse_args(argv)
+
+    if args.command == "download":
+        download_all(_leagues_arg(args.leagues), args.from_season, args.to_season,
+                     root=Path(args.data_root), force=args.force)
+        return 0
+
+    if args.command == "backtest":
+        run_backtest(
+            leagues=_leagues_arg(args.leagues),
+            from_season=args.from_season, to_season=args.to_season,
+            data_root=Path(args.data_root), clean_dir=Path(args.clean_dir),
+            model_cfg=ModelConfig(kind=args.model, calibration=args.calibration,
+                                  feature_set=args.feature_set, blend=args.blend, blend_btts=args.blend_btts,
+                                  poisson_half_life_days=args.poisson_half_life_days, stacking=args.stacking),
+            elo_tuning_file=Path(args.elo_tuning_file) if args.elo_tuning_file else None,
+            step=args.step, start_frac=args.start_frac,
+            download_if_missing=not args.no_download, fresh=args.fresh,
+        )
+        return 0
+
+    if args.command == "finalize":
+        finalize(Path(args.clean_dir))
+        return 0
+
+    if args.command == "train-models":
+        from .pipeline import load_elo_tuning
+
+        elo = load_elo_tuning(Path(args.elo_tuning_file)) if args.elo_tuning_file else {}
+        train_and_save_models(_leagues_arg(args.leagues), Path(args.data_root), Path(args.models_dir),
+                              model_cfg=ModelConfig(kind=args.model), elo_by_league=elo)
+        return 0
+
+    if args.command == "fetch-fixtures":
+        from datetime import date as _date
+
+        import pandas as pd
+
+        from .config import LEAGUES
+        from .footystats_fixtures import FOOTYSTATS_LEAGUES, fetch_fixtures as fs_fetch
+        from .guardian_fixtures import GUARDIAN_LEAGUES, fetch_fixtures as guardian_fetch, write_fixtures_csv
+
+        leagues = None
+        if args.leagues:
+            leagues = [v.strip().upper() for v in args.leagues.split(",") if v.strip()]
+            unknown = [c for c in leagues if c not in LEAGUES]
+            if unknown:
+                raise SystemExit(f"unknown league code(s) {unknown}; known: {sorted(LEAGUES)}")
+        start = _date.fromisoformat(args.start) if args.start else None
+        frames = []
+        pages = 0
+        guardian_codes = [c for c in set(GUARDIAN_LEAGUES.values()) if leagues is None or c in leagues]
+        if guardian_codes:
+            gf, gstats = guardian_fetch(days=args.days, start=start, leagues=guardian_codes)
+            frames.append(gf)
+            pages += gstats["pages_fetched"]
+            if gstats.get("skipped_competitions"):
+                print(f"Guardian skipped competitions: {gstats['skipped_competitions']}")
+        if args.footystats:
+            fs_codes = [c for c in FOOTYSTATS_LEAGUES if leagues is None or c in leagues]
+            if fs_codes:
+                ff, fstats = fs_fetch(days=args.days, start=start, leagues=fs_codes)
+                frames.append(ff)
+                pages += fstats["pages_fetched"]
+                print(f"FootyStats: {fstats.get('fixtures_kept', len(ff))} fixtures from {fstats['pages_fetched']} page(s)")
+        if not frames:
+            print("error: no fixtures fetched (check --leagues filter)", file=sys.stderr)
+            return 2
+        fixtures = pd.concat(frames, ignore_index=True)
+        fixtures = fixtures.drop_duplicates(subset=["date", "league", "home", "away"], keep="first")
+        fixtures = fixtures.sort_values(["date", "league", "time"], kind="stable").reset_index(drop=True)
+        out = write_fixtures_csv(fixtures, Path(args.out))
+        print(f"fetched {len(fixtures)} fixtures from {pages} page(s) -> {out}")
+        for code, n in fixtures.groupby("league").size().items():
+            print(f"  {code}: {n}")
+        return 0
+
+    if args.command == "predict-fixtures":
+        try:
+            predict_fixtures_file(Path(args.file), Path(args.data_root), Path(args.models_dir),
+                                  Path(args.clean_dir), refresh_models=args.refresh_models,
+                                  odds_source=args.odds,
+                                  odds_regions=tuple(v.strip() for v in args.odds_regions.split(",") if v.strip()))
+        except (FileNotFoundError, ValueError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        return 0
+
+    if args.command == "predict":
+        div = args.league.upper()
+        saved = get_league_model(div, Path(args.data_root), Path(args.models_dir),
+                                 ModelConfig(kind=args.model), FeatureConfig(), refresh=args.refresh_models)
+        out = predict_fixture(saved.bundle, args.home, args.away, args.date,
+                              saved.features_state, saved.ratings, saved.feature_cfg or FeatureConfig())
+        out["league"] = div
+        out["trained_through"] = saved.trained_through
+        notes = []
+        if getattr(saved.bundle.config, "kind", None) != args.model:
+            notes.append(f"saved model kind={saved.bundle.config.kind!r} differs from requested "
+                         f"--model {args.model!r}; use --refresh-models to retrain")
+        latest = _latest_played_date(div, Path(args.data_root))
+        if latest and saved.trained_through < latest:
+            notes.append(f"saved model trained through {saved.trained_through}, newer played data to {latest}; "
+                         f"use --refresh-models to retrain")
+        if notes:
+            out["warnings"] = notes + out.get("warnings", [])
+        print(json.dumps({k: (str(v) if hasattr(v, "isoformat") and not isinstance(v, str) else v)
+                          for k, v in out.items()}, indent=2, default=str))
+        return 0
+
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

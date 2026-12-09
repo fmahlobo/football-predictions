@@ -1,0 +1,71 @@
+"""Configuration: league codes, feature list, markets, season helpers."""
+
+from __future__ import annotations
+
+from datetime import date
+
+# football-data.co.uk division code -> league name ("odds & results" tables).
+LEAGUES: dict[str, str] = {
+    "E0": "Premier League",
+    "E1": "Championship",
+    "SP1": "La Liga",
+    "D1": "Bundesliga",
+    "I1": "Serie A",
+    "F1": "Ligue 1",
+    "N1": "Eredivisie",
+    "B1": "Pro League",
+    "P1": "Primeira Liga",
+}
+DEFAULT_LEAGUES = list(LEAGUES)
+DEFAULT_FROM_SEASON = "1314"  # 2013/14: complete stats + multiple bookmakers
+
+BASE_URL = "https://www.football-data.co.uk/mmz4281/{season}/{div}.csv"
+
+# Pre-match features (same 16 as the legacy script).
+FEATURES = [
+    "homeElo", "awayElo", "eloDiff",
+    "homeFormPoints", "awayFormPoints", "homeFormGF", "awayFormGF",
+    "homeSeasonPoints", "awaySeasonPoints", "pointsDiff",
+    "homeRestDays", "awayRestDays",
+    "h2hCount", "homeWins_h2h", "awayWins_h2h", "draws_h2h",
+]
+
+# Phase-5 v2 feature set: v1 + rolling shots-on-target for/against (data already in files).
+FEATURES_V2 = FEATURES + [
+    "homeFormSOT", "awayFormSOT", "homeFormSOTA", "awayFormSOTA",
+]
+
+FEATURE_SETS = {"v1": FEATURES, "v2": FEATURES_V2}
+
+OU_LINES_EXTENDED = [0.5, 1.5, 2.5, 3.5, 4.5]
+
+
+def season_start_year(code: str) -> int:
+    """'2425' -> 2024, '9394' -> 1993, '0001' -> 2000."""
+    start2 = int(code[:2])
+    return 1900 + start2 if start2 >= 70 else 2000 + start2
+
+
+def season_label(code: str) -> str:
+    start = season_start_year(code)
+    return f"{start}/{(start + 1) % 100:02d}"
+
+
+def season_code(start_year: int) -> str:
+    return f"{start_year % 100:02d}{(start_year + 1) % 100:02d}"
+
+
+def season_codes(from_code: str, to_code: str | None = None) -> list[str]:
+    start = season_start_year(from_code)
+    end = season_start_year(to_code) if to_code else current_season_start_year()
+    return [season_code(y) for y in range(start, end + 1)]
+
+
+def current_season_start_year(today: date | None = None) -> int:
+    today = today or date.today()
+    return today.year if today.month >= 7 else today.year - 1
+
+
+def season_code_for_date(d: date) -> str:
+    start = d.year if d.month >= 7 else d.year - 1
+    return season_code(start)

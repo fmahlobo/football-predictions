@@ -1,0 +1,164 @@
+# football-predictions
+
+Football match prediction pipeline built on
+[football-data.co.uk](https://www.football-data.co.uk/) "odds & results" CSVs
+(results, match stats and bookmaker odds). Personal/research use only — see the
+source site's terms before any other use.
+
+Refactored and bug-fixed from a single-file legacy script
+(`legacy/original_pipeline_20261208.py`).
+
+## Models (per league)
+
+- **1X2** — gradient-boosting classifier + isotonic calibration → P(H)/P(D)/P(A)
+- **BTTS** — gradient-boosting classifier + isotonic calibration
+- **Total goals** — gradient-boosting regressor (point estimate)
+- **Poisson / Dixon–Coles** — per-team attack/defence MLE (+ home advantage,
+  low-score correction ρ) → score matrix, from which correct-score,
+  double-chance, handicap and extended O/U markets are derived coherently
+
+Features are strictly pre-match: Elo (K=20, home +65, season regression),
+last-5 form (points/GF), season points to date, rest days, oriented H2H.
+Bookmaker odds are **not** features in the baseline model; they are used as
+the benchmark (overround-normalised implied probabilities) and for
+post-hoc edge/value columns (`p_model × odds − 1`).
+
+## Quick start
+
+```bash
+uv sync
+uv run football-predictions download --leagues E0,SP1 --from-season 1314
+uv run football-predictions backtest --leagues E0,SP1 --from-season 1314
+uv run football-predictions train-models --leagues E0,SP1,D1
+uv run football-predictions predict-fixtures --file soccer-data/fixtures.csv
+uv run football-predictions predict --league E0 --home "Arsenal" --away "Chelsea" --date 2026-12-20
+uv run pytest
+```
+
+Outputs land in `clean-data/` (`all_matches.csv`, `features_model.csv`,
+`predictions.csv`, `fixture_predictions.csv`) and metrics in
+`clean-data/metrics.csv` + `clean-data/metrics_report.md`. Each league is
+written to `clean-data/parts/<DIV>_*.csv` as soon as it finishes, and the
+final files are assembled from all parts present — re-running `backtest`
+for a subset of leagues merges into the existing parts; use `--fresh`
+to clear them. `football-predictions finalize` re-assembles without retraining.
+
+Note: football-data's current-season files contain played matches only, so
+the backtest's `fixture_predictions.csv` is empty; use the fixture commands
+below for upcoming matches.
+
+## Predicting upcoming fixtures (manual CSV)
+
+Maintain your own fixture list at `soccer-data/fixtures.csv` (see
+`fixtures.example.csv` at the project root):
+
+```csv
+date,league,home,away,time,ah_line
+2026-12-20,E0,Arsenal,Chelsea,16:30,-0.5
+2027-01-03,D1,Bayern Munich,Borussia Dortmund,,
+```
+
+- `league` is a div code (`E0`, `SP1`, …) or a league name (`Premier League`).
+- Team names should match football-data's short forms (`Man City`,
+  `Tottenham`, `Wolves`); common long forms are auto-aliased with a note,
+  and unknown teams are reported with a "did you mean…?" suggestion.
+- Workflow: `download` (refresh results/odds) → `train-models` (trains and
+  saves `models/<LEAGUE>.joblib`, stamped with the trained-through date) →
+  `predict-fixtures` (loads saved models, batch-predicts in seconds to
+  `clean-data/fixture_predictions.csv`, warns if newer played data exists).
+  `predict-fixtures` auto-trains any missing league model; `--refresh-models`
+  forces retraining. Single-fixture `predict` also uses the saved model
+  when present.
+- Or fetch real fixtures automatically:
+  `uv run football-predictions fetch-fixtures --days 7` downloads the next
+  7 days into `soccer-data/fixtures.csv` from the Guardian (Premier League,
+  Championship, Bundesliga, Serie A, La Liga, Ligue 1) plus FootyStats
+  league pages for the remaining modeled leagues (Eredivisie, Primeira
+  Liga, Belgian Pro League) — inspect/edit it before predicting.
+  `--no-footystats` skips the FootyStats part. The overnight script does
+  this by default (`GUARDIAN_FETCH=0` to skip, `FIXTURE_DAYS` to change
+  horizon); manual CSVs remain supported as a fallback.
+- Optional odds enrichment: with a free
+  [The Odds API](https://the-odds-api.com) key in `THE_ODDS_API_KEY`
+  (500 credits/mo; one credit per league per fetch), `--odds` on
+  `predict-fixtures` adds consensus median/best prices and edge columns
+  (`edge_median_*`, `edge_best_*`) matched by date + canonical teams.
+  Without a key it warns and predictions are written unpriced. The
+  overnight script enables it when `ODDS_FETCH=1` and a key is set.
+
+## Overnight run (stored long-running pipeline)
+
+`scripts/overnight_run.sh` runs the full pipeline unattended — download
+refresh → backtest → train all models → predict fixtures → finalize +
+reliability — logging every step with timings to
+`logs/overnight-<timestamp>.log`:
+
+```bash
+DRY_RUN=1 scripts/overnight_run.sh            # preview exact commands
+nohup scripts/overnight_run.sh >/dev/null 2>&1 &   # run overnight, safe to close terminal
+FRESH=0 scripts/overnight_run.sh              # resume: only leagues without parts rerun
+```
+
+Env overrides: `LEAGUES=E0,SP1`, `FROM_SEASON=1314`, `SKIP_DOWNLOAD=1`,
+`CLEAN_DIR=…`, `MODELS_DIR=…`, `FIXTURES_FILE=…`. The backtest writes
+per-league parts as it goes, so an interrupted run loses at most the
+current league; re-running with `FRESH=0` completes only the missing
+leagues and finalizes from all parts present.
+
+**Scheduled (systemd user timer):** `football-predictions-weekly.timer`
+runs the full overnight pipeline every **Monday 02:00** (`Persistent=false`
+— a missed run is skipped, never launched at login), with
+`ODDS_FETCH=1` and the API key from `.env`. Failures trigger a desktop
+notification via `football-predictions-failure.service`. Runs are
+serialised with a shared `flock` (`logs/.automation.lock`); logs older
+than 30 days are pruned at startup. Inspect with
+`systemctl --user list-timers` / `systemctl --user status football-predictions-weekly.service`;
+force a run with `systemctl --user start football-predictions-weekly.service`.
+
+## Baseline results (walk-forward, 9 leagues, 2013/14–2026/27 to 6 Dec 2026)
+
+43,183 played matches · 21,592 out-of-sample predictions. Overall
+(all leagues pooled):
+
+| Market | Model | Log-loss | Accuracy |
+|---|---|---|---|
+| 1X2 | GBM (calibrated) | 1.175 | 0.483 |
+| 1X2 | Poisson/Dixon–Coles | 1.023 | 0.493 |
+| 1X2 | Bookmaker (closing avg, benchmark) | 0.973 | 0.533 |
+| BTTS | GBM | 0.748 | 0.533 |
+| BTTS | Poisson | 0.704 | 0.528 |
+| O/U 2.5 | Poisson matrix | 0.695 | 0.543 |
+| O/U 2.5 | Bookmaker benchmark | 0.673 | — |
+
+Total-goals MAE: Poisson 1.326 vs regressor 1.349. Correct-score top-1 hit
+rate 0.122. Naive value strategy (edge > 5% vs best closing price, flat
+stakes, multiple selections per match allowed): yield −3.6% — the GBM
+probabilities are not sharp enough to beat closing prices; treat as a
+diagnostic, not a strategy.
+
+### Phase 5 — adopted improvements (see `clean-data/phase5/comparison.md`)
+
+Experiments were run walk-forward against the baseline above; adopted
+changes are now the defaults (`--calibration sigmoid --feature-set v2
+--blend inner --no-blend-btts --poisson-half-life-days 730`):
+
+| Metric (pooled) | Phase 3 baseline | Adopted |
+|---|---|---|
+| 1X2 log-loss | 1.175 | **1.004** |
+| 1X2 RPS | 0.429 | **0.413** |
+| 1X2 accuracy | 0.483 | **0.504** |
+| BTTS log-loss | 0.748 | **0.690** |
+| O/U 2.5 log-loss (Poisson) | 0.695 | **0.688** |
+| Total-goals MAE (Poisson) | 1.326 | **1.320** |
+
+What was adopted and why: sigmoid calibration beat isotonic/none in all
+9 leagues; inner-validated GBM+Poisson blending adopted for 1X2 only
+(BTTS blending hurt); shots-on-target features (v2) improved 1X2 in all
+9 leagues; Poisson recency weighting (730-day half-life) improved the
+fair-subset comparison 8/9 leagues. Not attempted: stacking (needs nested
+out-of-fold λ generation) and per-league Elo tuning — both recorded as
+future work. The closing-market benchmark (log-loss 0.973) still leads,
+as expected without odds/team-news inputs.
+
+> Research tooling, not betting advice. No odds are offered; edge/ROI columns
+> are backtest diagnostics on historical prices only.
