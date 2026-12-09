@@ -121,6 +121,21 @@ def compute_metrics(preds: pd.DataFrame) -> pd.DataFrame:
             _add(rows, name, "correct_score", "poisson_top1", "hit_rate",
                  float((df["top_score_1"] == actual_score).mean()), n)
 
+        if "corners_reg" in df.columns and "totalCorners" in df.columns:
+            sub = df.dropna(subset=["corners_reg", "totalCorners"])
+            if len(sub):
+                yt_c = sub["totalCorners"].to_numpy(dtype=float)
+                pred_c = sub["corners_reg"].to_numpy(dtype=float)
+                _add(rows, name, "corners", "regressor", "mae", mean_absolute_error(yt_c, pred_c), len(sub))
+                _add(rows, name, "corners", "regressor", "rmse", float(np.sqrt(mean_squared_error(yt_c, pred_c))), len(sub))
+                for line in (8.5, 9.5, 10.5, 11.5):
+                    col = f"p_over{line}_corners"
+                    if col in sub.columns:
+                        p = np.clip(sub[col].to_numpy(dtype=float), EPS, 1 - EPS)
+                        yy = (yt_c > line).astype(int)
+                        _add(rows, name, f"corners O/U {line}", "regressor_poisson_cdf", "log_loss", _safe_logloss(yy, p), len(sub))
+                        _add(rows, name, f"corners O/U {line}", "regressor_poisson_cdf", "brier", brier_score_loss(yy, p), len(sub))
+
         if "most_likely_total" in df.columns:
             sub = df.dropna(subset=["most_likely_total"])
             if len(sub):

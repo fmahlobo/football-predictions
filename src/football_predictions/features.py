@@ -44,6 +44,8 @@ def build_features(df: pd.DataFrame, cfg: FeatureConfig = FeatureConfig()) -> tu
         "homeElo", "awayElo", "homeEloPost", "awayEloPost",
         "homeFormPoints", "awayFormPoints", "homeFormGF", "awayFormGF", "homeFormGA", "awayFormGA",
         "homeFormSOT", "awayFormSOT", "homeFormSOTA", "awayFormSOTA",
+        "homeFormCorners", "awayFormCorners", "homeFormCornersA", "awayFormCornersA",
+        "homeFormShots", "awayFormShots",
         "homeSeasonPoints", "awaySeasonPoints", "homeRestDays", "awayRestDays",
         "h2hCount", "homeWins_h2h", "awayWins_h2h", "draws_h2h",
     ]}
@@ -60,15 +62,15 @@ def build_features(df: pd.DataFrame, cfg: FeatureConfig = FeatureConfig()) -> tu
         rh = ratings.get(home, cfg.elo_start)
         ra = ratings.get(away, cfg.elo_start)
 
-        def form(team: str) -> tuple[float, float, float, float, float]:
+        def form(team: str) -> tuple[float, ...]:
             hist = history.get(team, [])[-cfg.form_n:]
             if not hist:
-                return (np.nan, np.nan, np.nan, np.nan, np.nan)
+                return (np.nan,) * 8
             arr = np.asarray(hist, dtype=float)
             return tuple(float(x) for x in np.nanmean(arr, axis=0))  # type: ignore[return-value]
 
-        h_fp, h_fgf, h_fga, h_fsot, h_fsota = form(home)
-        a_fp, a_fgf, a_fga, a_fsot, a_fsota = form(away)
+        h_fp, h_fgf, h_fga, h_fsot, h_fsota, h_fcor, h_fcora, h_fshot = form(home)
+        a_fp, a_fgf, a_fga, a_fsot, a_fsota, a_fcor, a_fcora, a_fshot = form(away)
         pair = tuple(sorted((home, away)))
         wins = h2h_wins.get(pair, {})
         cols["homeElo"].append(rh); cols["awayElo"].append(ra)
@@ -77,6 +79,9 @@ def build_features(df: pd.DataFrame, cfg: FeatureConfig = FeatureConfig()) -> tu
         cols["homeFormGA"].append(h_fga); cols["awayFormGA"].append(a_fga)
         cols["homeFormSOT"].append(h_fsot); cols["awayFormSOT"].append(a_fsot)
         cols["homeFormSOTA"].append(h_fsota); cols["awayFormSOTA"].append(a_fsota)
+        cols["homeFormCorners"].append(h_fcor); cols["awayFormCorners"].append(a_fcor)
+        cols["homeFormCornersA"].append(h_fcora); cols["awayFormCornersA"].append(a_fcora)
+        cols["homeFormShots"].append(h_fshot); cols["awayFormShots"].append(a_fshot)
         cols["homeSeasonPoints"].append(season_points.get((season, home), 0.0))
         cols["awaySeasonPoints"].append(season_points.get((season, away), 0.0))
         cols["homeRestDays"].append((row.date - last_date[home]).days if home in last_date else np.nan)
@@ -99,10 +104,18 @@ def build_features(df: pd.DataFrame, cfg: FeatureConfig = FeatureConfig()) -> tu
         cols["homeEloPost"].append(ratings[home]); cols["awayEloPost"].append(ratings[away])
 
         rowd = row._asdict()
-        h_sot = float(rowd["homeShotsOnTarget"]) if pd.notna(rowd.get("homeShotsOnTarget")) else np.nan
-        a_sot = float(rowd["awayShotsOnTarget"]) if pd.notna(rowd.get("awayShotsOnTarget")) else np.nan
-        history.setdefault(home, []).append((hp, float(row.fullTimeHomeGoals), float(row.fullTimeAwayGoals), h_sot, a_sot))
-        history.setdefault(away, []).append((ap, float(row.fullTimeAwayGoals), float(row.fullTimeHomeGoals), a_sot, h_sot))
+
+        def _f(col):
+            v = rowd.get(col)
+            return float(v) if v is not None and pd.notna(v) else np.nan
+
+        h_sot, a_sot = _f("homeShotsOnTarget"), _f("awayShotsOnTarget")
+        h_cor, a_cor = _f("homeCorners"), _f("awayCorners")
+        h_shot, a_shot = _f("homeShots"), _f("awayShots")
+        history.setdefault(home, []).append(
+            (hp, float(row.fullTimeHomeGoals), float(row.fullTimeAwayGoals), h_sot, a_sot, h_cor, a_cor, h_shot))
+        history.setdefault(away, []).append(
+            (ap, float(row.fullTimeAwayGoals), float(row.fullTimeHomeGoals), a_sot, h_sot, a_cor, h_cor, a_shot))
         season_points[(season, home)] = season_points.get((season, home), 0.0) + hp
         season_points[(season, away)] = season_points.get((season, away), 0.0) + ap
         last_date[home] = row.date; last_date[away] = row.date
@@ -119,5 +132,11 @@ def build_features(df: pd.DataFrame, cfg: FeatureConfig = FeatureConfig()) -> tu
     out["pointsDiff"] = out["homeSeasonPoints"] - out["awaySeasonPoints"]
     out["btts"] = ((out["fullTimeHomeGoals"] > 0) & (out["fullTimeAwayGoals"] > 0)).astype(int)
     out["totalGoals"] = out["fullTimeHomeGoals"] + out["fullTimeAwayGoals"]
+    if "homeCorners" in out.columns and "awayCorners" in out.columns:
+        out["totalCorners"] = out["homeCorners"] + out["awayCorners"]
+    else:
+        out["homeCorners"] = np.nan
+        out["awayCorners"] = np.nan
+        out["totalCorners"] = np.nan
     out["y_1x2"] = out["fullTimeResult"].map({"H": 0, "D": 1, "A": 2})
     return out, ratings

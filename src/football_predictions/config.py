@@ -35,7 +35,15 @@ FEATURES_V2 = FEATURES + [
     "homeFormSOT", "awayFormSOT", "homeFormSOTA", "awayFormSOTA",
 ]
 
-FEATURE_SETS = {"v1": FEATURES, "v2": FEATURES_V2}
+# Phase-5 corners experiment: v2 + rolling corners/shots form (FEATURES_V3).
+FEATURES_V3 = FEATURES_V2 + [
+    "homeFormCorners", "awayFormCorners", "homeFormCornersA", "awayFormCornersA",
+    "homeFormShots", "awayFormShots",
+]
+
+FEATURE_SETS = {"v1": FEATURES, "v2": FEATURES_V2, "v3": FEATURES_V3}
+
+CORNERS_LINES = [8.5, 9.5, 10.5, 11.5]
 
 OU_LINES_EXTENDED = [0.5, 1.5, 2.5, 3.5, 4.5]
 

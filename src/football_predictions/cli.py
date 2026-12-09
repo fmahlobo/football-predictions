@@ -42,7 +42,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--model", choices=["hist", "gb"], default="hist")
     # Defaults = adopted Phase-5 config (sigmoid / v2 / blend-1X2-only / HL730).
     p.add_argument("--calibration", choices=["isotonic", "sigmoid", "none"], default="sigmoid")
-    p.add_argument("--feature-set", choices=["v1", "v2"], default="v2")
+    p.add_argument("--feature-set", choices=["v1", "v2", "v3"], default="v2")
     p.add_argument("--blend", choices=["none", "inner"], default="inner")
     p.add_argument("--blend-btts", action=argparse.BooleanOptionalAction, default=False)
     p.add_argument("--poisson-half-life-days", type=float, default=730.0)

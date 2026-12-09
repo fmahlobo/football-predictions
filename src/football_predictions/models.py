@@ -15,7 +15,7 @@ from sklearn.ensemble import (
     HistGradientBoostingRegressor,
 )
 
-from .config import FEATURE_SETS
+from .config import CORNERS_LINES, FEATURE_SETS
 from .poisson import PoissonModel, fit_poisson, poisson_over_prob
 from .markets import double_chance, score_matrix_markets
 
@@ -56,6 +56,7 @@ class ModelBundle:
     config: ModelConfig
     blend_w_1x2: float = 1.0   # weight on GBM (1 - w on Poisson); 1.0 = GBM only
     blend_w_btts: float = 1.0
+    reg_corners: object = None  # total-corners regressor (v3 bundles only; getattr guard for old pickles)
 
 
 def make_classifier(cfg: ModelConfig):
@@ -236,6 +237,13 @@ def fit_models(train: pd.DataFrame, cfg: ModelConfig = ModelConfig(),
 
     reg_tg = make_regressor(cfg).fit(X_fit, fit_df["totalGoals"].astype(float))
 
+    reg_corners = None
+    if cfg.feature_set == "v3" and "totalCorners" in fit_df.columns:
+        corner_fit = fit_df.dropna(subset=["totalCorners"])
+        if len(corner_fit) >= 100:
+            reg_corners = make_regressor(cfg).fit(
+                corner_fit[feats].fillna(medians), corner_fit["totalCorners"].astype(float))
+
     if poisson_model is None:
         try:
             poisson_model = fit_poisson(train, half_life_days=cfg.poisson_half_life_days)
@@ -251,7 +259,7 @@ def fit_models(train: pd.DataFrame, cfg: ModelConfig = ModelConfig(),
     return ModelBundle(
         clf_1x2=clf_1x2, clf_btts=clf_btts, reg_tg=reg_tg, poisson=poisson_model,
         medians=medians, train_mean_tg=float(train["totalGoals"].mean()), config=cfg,
-        blend_w_1x2=w_1x2, blend_w_btts=w_btts,
+        blend_w_1x2=w_1x2, blend_w_btts=w_btts, reg_corners=reg_corners,
     )
 
 
@@ -276,6 +284,9 @@ def _predict_rows(bundle: ModelBundle, X: pd.DataFrame, raw_rows: pd.DataFrame) 
     btts_col = list(bundle.clf_btts.classes_).index(1) if 1 in list(bundle.clf_btts.classes_) else 1
     p_btts_pos = p_btts[:, btts_col]
     tg_reg = bundle.reg_tg.predict(X_imp)
+    corners_reg = None
+    if getattr(bundle, "reg_corners", None) is not None:
+        corners_reg = bundle.reg_corners.predict(X_imp)
 
     rows: list[dict] = []
     pois = bundle.poisson
@@ -321,6 +332,17 @@ def _predict_rows(bundle: ModelBundle, X: pd.DataFrame, raw_rows: pd.DataFrame) 
         row.update(pois_markets)
         for line in (1.5, 2.5, 3.5):
             row[f"p_over{line}_reg"] = poisson_over_prob(row["tg_reg"], line)
+        if corners_reg is not None:
+            from scipy.stats import poisson as _pois
+
+            lam = float(max(corners_reg[i], 0.1))
+            row["corners_reg"] = lam
+            row["exp_corners_total"] = lam
+            mode_c = int(np.floor(lam))
+            row["most_likely_corners"] = mode_c
+            row["p_most_likely_corners"] = float(_pois.pmf(mode_c, lam))
+            for line in CORNERS_LINES:
+                row[f"p_over{line}_corners"] = poisson_over_prob(lam, line)
         rows.append(row)
     return rows
 

@@ -474,6 +474,34 @@ def test_odds_client_requires_key(monkeypatch):
         OddsClient().fetch_league("E0")
 
 
+def test_corners_features_and_regressor():
+    from football_predictions.models import ModelConfig, fit_models, predict_dataframe
+
+    rows = []
+    day = pd.Timestamp("2024-08-01")
+    teams = ["A", "B", "C", "D"]
+    for _rep in range(40):
+        for h in teams:
+            for a in teams:
+                if h != a:
+                    rows.append((str(day.date()), "2425", h, a, 2 if h < a else 1, 1))
+                    day += pd.Timedelta(days=1)
+    df = matches(rows)
+    df["homeCorners"] = [11, 9, 12, 8] * (len(df) // 4)
+    df["awayCorners"] = [8, 10, 7, 9] * (len(df) // 4)
+    df["homeShots"] = [14, 12, 15, 11] * (len(df) // 4)
+    df["awayShots"] = [10, 12, 9, 11] * (len(df) // 4)
+    feats, _ = build_features(df)
+    assert feats.loc[1, "homeFormCorners"] == 11.0  # A's corners in match 1
+    assert feats.loc[3, "awayFormCorners"] == pytest.approx(32 / 3)  # A away at B: mean of A's 11/9/12 prior home corners
+    assert feats.loc[0, "totalCorners"] == 19.0
+    bundle = fit_models(feats, ModelConfig(calibration="sigmoid", feature_set="v3", blend="none", n_estimators=30))
+    assert getattr(bundle, "reg_corners", None) is not None
+    preds = predict_dataframe(bundle, feats.iloc[:3])
+    assert (preds["corners_reg"] > 0).all()
+    assert 0 < preds.loc[preds.index[0], "p_over9.5_corners"] < 1
+
+
 def test_fixture_new_season_points_reset():
     feats, ratings = build_features(matches([
         ("2025-04-01", "2425", "A", "B", 1, 0),

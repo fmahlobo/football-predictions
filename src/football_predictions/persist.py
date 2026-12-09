@@ -13,6 +13,7 @@ STATE_COLUMNS = [
     "date", "season", "homeTeam", "awayTeam",
     "fullTimeHomeGoals", "fullTimeAwayGoals", "fullTimeResult",
     "homeShotsOnTarget", "awayShotsOnTarget",
+    "homeCorners", "awayCorners", "homeShots", "awayShots",
 ]
 
 
