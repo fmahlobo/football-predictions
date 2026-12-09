@@ -23,7 +23,7 @@
 <div class="card">
   <h2>{{ league_names.get(league, league) }} ({{ league }}, {{ rows | length }})</h2>
   <table>
-    <tr><th>Date</th><th>Match</th><th>1X2</th><th>Pick</th><th>BTTS</th><th>Top score</th><th>Odds med (H/D/A)</th><th>Edge best</th></tr>
+    <tr><th>Date</th><th>Match</th><th>1X2</th><th>Pick</th><th>BTTS</th><th>Top score</th><th>Exp total</th><th>Likely total</th><th>Odds med (H/D/A)</th><th>Edge best</th></tr>
     {% for r in rows %}
     <tr>
       <td>{{ r.date }} {{ r.time if r.time is defined and r.time else "" }}</td>
@@ -36,6 +36,8 @@
       <td>{{ r.pred_1x2 }} ({{ (r.conf_1x2 * 100) | round(0) | int }}%)</td>
       <td>{{ (r.p_btts * 100) | round(0) | int }}%</td>
       <td>{{ r.top_score_1 }} ({{ (r.p_top_score_1 * 100) | round(1) }}%)</td>
+      <td>{% if r.exp_total_goals is defined and r.exp_total_goals is not none %}{{ r.exp_total_goals | round(2) }}{% else %}—{% endif %}</td>
+      <td>{% if r.most_likely_total is defined and r.most_likely_total is not none %}{{ r.most_likely_total }} ({{ (r.p_most_likely_total * 100) | round(1) }}%){% else %}—{% endif %}</td>
       <td>{% if r.odds_median_h %}{{ r.odds_median_h | round(2) }} / {{ r.odds_median_d | round(2) }} / {{ r.odds_median_a | round(2) }}{% else %}—{% endif %}</td>
       <td class="{{ 'hot' if r._edge_best_max is number and r._edge_best_max > 0.10 else '' }}">{% if r._edge_best_max is number %}{{ r._edge_best_side }} {{ '%+.0f%%' | format(r._edge_best_max * 100) }}{% else %}—{% endif %}</td>
     </tr>

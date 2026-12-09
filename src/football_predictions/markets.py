@@ -44,6 +44,11 @@ def score_matrix_markets(mat: np.ndarray, ah_line: float = float("nan")) -> dict
         "exp_goals_home": float((mat.sum(axis=1) * goals).sum()),
         "exp_goals_away": float((mat.sum(axis=0) * goals).sum()),
     }
+    total_dist = np.bincount(total.ravel(), weights=mat.ravel(), minlength=2 * mat.shape[0])
+    mode_total = int(np.argmax(total_dist))
+    out["exp_total_goals"] = out["exp_goals_home"] + out["exp_goals_away"]
+    out["most_likely_total"] = mode_total
+    out["p_most_likely_total"] = float(total_dist[mode_total])
     out.update(double_chance(p_h, p_d, p_a))
     for line in OU_LINES_EXTENDED:
         out[f"p_over{line}_pois"] = float(mat[total > line].sum())

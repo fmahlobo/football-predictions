@@ -14,7 +14,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from .config import FEATURES_V2, season_code_for_date, season_start_year
+from .config import FEATURES_V2, OU_LINES_EXTENDED, season_code_for_date, season_start_year
 from .features import FeatureConfig
 from .fixture_ingestion import canonical_team
 from .models import ModelBundle, _predict_rows
@@ -157,11 +157,14 @@ def predict_fixture(bundle: ModelBundle, home_team, away_team, match_date,
         "pH": pred["pH"], "pD": pred["pD"], "pA": pred["pA"],
         "pred_1x2": pred["pred_1x2"], "p_btts": pred["p_btts"], "pred_btts": pred["pred_btts"],
         "tg_reg": pred["tg_reg"], "tg_poisson": pred["tg_poisson"],
+        "exp_total_goals": pred.get("exp_total_goals"),
+        "most_likely_total": pred.get("most_likely_total"),
+        "p_most_likely_total": pred.get("p_most_likely_total"),
         "exp_goals_home": pred.get("exp_goals_home"), "exp_goals_away": pred.get("exp_goals_away"),
         "top_score_1": pred.get("top_score_1"), "p_top_score_1": pred.get("p_top_score_1"),
         "dc_1x": pred.get("dc_1x"), "dc_12": pred.get("dc_12"), "dc_x2": pred.get("dc_x2"),
     }
-    for line in (1.5, 2.5, 3.5):
+    for line in OU_LINES_EXTENDED:
         p_o = pred.get(f"p_over{line}_pois")
         out[f"p_over{line}"] = p_o
         out[f"pred_over{line}"] = f"Over {line}" if (p_o is not None and p_o > 0.5) else f"Under {line}"

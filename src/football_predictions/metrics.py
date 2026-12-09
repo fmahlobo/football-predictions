@@ -121,6 +121,12 @@ def compute_metrics(preds: pd.DataFrame) -> pd.DataFrame:
             _add(rows, name, "correct_score", "poisson_top1", "hit_rate",
                  float((df["top_score_1"] == actual_score).mean()), n)
 
+        if "most_likely_total" in df.columns:
+            sub = df.dropna(subset=["most_likely_total"])
+            if len(sub):
+                hit = (sub["most_likely_total"].astype(int) == sub["totalGoals"].astype(int)).mean()
+                _add(rows, name, "total_goals", "poisson_mode", "hit_rate", float(hit), len(sub))
+
         if "p_ah_home_win" in df.columns and "ah_line" in df.columns:
             sub = df.dropna(subset=["ah_line", "p_ah_home_win"]).copy()
             if len(sub):

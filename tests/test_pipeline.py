@@ -282,6 +282,39 @@ def _synthetic_feats(rows, teams_sot=True):
     return build_features(df)
 
 
+def test_score_matrix_total_goals_mode():
+    from football_predictions.poisson import score_matrix
+
+    m = score_matrix_markets(score_matrix(1.8, 1.0, rho=0.0))
+    assert m["most_likely_total"] == 2  # Poisson(2.8) mode
+    assert m["exp_total_goals"] == pytest.approx(2.8, abs=0.05)
+    assert 0.15 < m["p_most_likely_total"] < 0.35
+
+
+def test_predict_fixture_total_goals_fields():
+    from football_predictions.fixture import predict_fixture
+    from football_predictions.models import ModelConfig, fit_models
+
+    rows = []
+    day = pd.Timestamp("2024-08-01")
+    teams = ["Man City", "Chelsea", "Arsenal", "Liverpool"]
+    for _rep in range(30):
+        for h in teams:
+            for a in teams:
+                if h != a:
+                    hg, ag = (2, 1) if h < a else (1, 1)
+                    rows.append((str(day.date()), "2425", h, a, hg, ag))
+                    day += pd.Timedelta(days=1)
+    feats, ratings = _synthetic_feats(rows)
+    bundle = fit_models(feats, ModelConfig(calibration="sigmoid", feature_set="v2", blend="none", n_estimators=30))
+    out = predict_fixture(bundle, "Manchester City", "Chelsea", "2025-06-01", feats, ratings)
+    assert out["exp_total_goals"] is not None and out["exp_total_goals"] > 0
+    assert isinstance(out["most_likely_total"], (int, np.integer))
+    assert 0 < out["p_most_likely_total"] < 1
+    for line in (0.5, 1.5, 2.5, 3.5, 4.5):
+        assert f"p_over{line}" in out and f"pred_over{line}" in out
+
+
 def test_fixture_asof_no_future_leakage_and_rest_uncapped():
     from football_predictions.fixture import build_fixture_features
 
