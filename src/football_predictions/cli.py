@@ -80,6 +80,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--odds", action="store_true", help="enrich with The Odds API consensus prices (needs THE_ODDS_API_KEY)")
     p.add_argument("--odds-regions", default="eu", help="comma-separated regions, e.g. eu,uk (default eu)")
 
+    p = sub.add_parser("serve", help="run the local web dashboard (default 127.0.0.1:8765)")
+    p.add_argument("--host", default="127.0.0.1")
+    p.add_argument("--port", type=int, default=8765)
+    p.add_argument("--data-root", default="soccer-data")
+    p.add_argument("--clean-dir", default="clean-data")
+    p.add_argument("--models-dir", default="models")
+
     p = sub.add_parser("predict", help="predict one fixture (uses saved model if present, else trains+saves it)")
     p.add_argument("--league", required=True, help="div code, e.g. E0")
     p.add_argument("--home", required=True)
@@ -176,6 +183,19 @@ def main(argv: list[str] | None = None) -> int:
         except (FileNotFoundError, ValueError) as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 2
+        return 0
+
+    if args.command == "serve":
+        import uvicorn
+
+        from .web import create_app
+
+        if args.host not in ("127.0.0.1", "localhost", "::1"):
+            print(f"warning: binding {args.host} without authentication — local dashboard is intended for localhost only",
+                  file=sys.stderr)
+        app = create_app(clean_dir=Path(args.clean_dir), data_root=Path(args.data_root),
+                         models_dir=Path(args.models_dir))
+        uvicorn.run(app, host=args.host, port=args.port, log_level="info")
         return 0
 
     if args.command == "predict":

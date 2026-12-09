@@ -115,6 +115,18 @@ than 30 days are pruned at startup. Inspect with
 `systemctl --user list-timers` / `systemctl --user status football-predictions-weekly.service`;
 force a run with `systemctl --user start football-predictions-weekly.service`.
 
+## Web dashboard (local only)
+
+```bash
+uv run football-predictions serve        # http://127.0.0.1:8765
+```
+
+FastAPI dashboard bound to localhost: upcoming fixtures with probabilities
+and odds edges, metrics/reliability page, and single-flight job triggers
+(fetch + predict, train models, full overnight run) sharing the automation
+lock with the scheduled pipeline. JSON API under `/api/*` mirrors the pages.
+No authentication — intended for local use only; don't bind it externally.
+
 ## Baseline results (walk-forward, 9 leagues, 2013/14–2026/27 to 6 Dec 2026)
 
 43,183 played matches · 21,592 out-of-sample predictions. Overall

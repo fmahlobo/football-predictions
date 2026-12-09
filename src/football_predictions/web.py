@@ -1,0 +1,362 @@
+"""Local web dashboard + job triggers (FastAPI, localhost only by default).
+
+API-first: JSON endpoints under /api/* are the contract; the HTML pages are
+server-rendered from the same service functions. Job triggers run through a
+single-flight JobManager sharing logs/.automation.lock with the overnight
+script (fcntl.flock is compatible with flock(1) used there).
+"""
+
+from __future__ import annotations
+
+import contextlib
+import fcntl
+import subprocess
+import threading
+import traceback
+from dataclasses import dataclass, field
+from datetime import datetime
+from pathlib import Path
+
+import pandas as pd
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.templating import Jinja2Templates
+
+from .config import DEFAULT_LEAGUES, LEAGUES
+from .pipeline import predict_fixtures_file, train_and_save_models
+
+TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
+
+
+class JobBusyError(RuntimeError):
+    pass
+
+
+@dataclass
+class Job:
+    id: str
+    name: str
+    status: str = "running"  # running | done | failed
+    started_at: str = ""
+    finished_at: str = ""
+    log_path: str = ""
+    message: str = ""
+
+    def as_dict(self) -> dict:
+        return {"id": self.id, "name": self.name, "status": self.status,
+                "started_at": self.started_at, "finished_at": self.finished_at,
+                "log_path": self.log_path, "message": self.message}
+
+
+class JobManager:
+    """Single-flight job runner. In-process jobs take the shared automation
+    lock; the overnight job delegates locking to overnight_run.sh itself."""
+
+    def __init__(self, lock_path: Path, runners: dict):
+        self.lock_path = Path(lock_path)
+        self.runners = runners
+        self.current: Job | None = None
+        self.history: list[Job] = []
+        self._state_lock = threading.Lock()
+
+    def start(self, name: str) -> Job:
+        if name not in self.runners:
+            raise KeyError(name)
+        with self._state_lock:
+            if self.current is not None and self.current.status == "running":
+                raise JobBusyError(f"job {self.current.name} already running")
+            now = datetime.now()
+            log_path = self.lock_path.parent / f"webjob-{now:%Y%m%d-%H%M%S}-{name}.log"
+            job = Job(id=f"{now:%Y%m%dT%H%M%S}-{name}", name=name,
+                      started_at=now.isoformat(timespec="seconds"), log_path=str(log_path))
+            self.current = job
+            self.history.append(job)
+            self.history = self.history[-20:]
+        threading.Thread(target=self._run, args=(job,), daemon=True).start()
+        return job
+
+    def _run(self, job: Job) -> None:
+        log_path = Path(job.log_path)
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        lock_fh = None
+        try:
+            if job.name != "overnight":
+                lock_fh = open(self.lock_path, "a+")
+                try:
+                    fcntl.flock(lock_fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError:
+                    job.status = "failed"
+                    job.message = "automation lock held (scheduled run in progress?)"
+                    return
+            with open(log_path, "a", encoding="utf-8") as fh, \
+                    contextlib.redirect_stdout(fh), contextlib.redirect_stderr(fh):
+                print(f"job {job.name} started {job.started_at}", flush=True)
+                try:
+                    rc = self.runners[job.name](log_path)
+                except Exception:
+                    traceback.print_exc()
+                    rc = 1
+                print(f"job {job.name} finished rc={rc}", flush=True)
+            job.status = "done" if rc in (0, None) else "failed"
+            if rc not in (0, None):
+                job.message = f"exit code {rc} (see log)"
+        finally:
+            job.finished_at = datetime.now().isoformat(timespec="seconds")
+            if lock_fh is not None:
+                lock_fh.close()
+
+    def status(self) -> dict:
+        job = self.current
+        return job.as_dict() if job else {"status": "idle"}
+
+    def log_tail(self, job_id: str | None = None, n: int = 120) -> list[str]:
+        job = None
+        for cand in [self.current, *reversed(self.history)]:
+            if cand is not None and (job_id is None or cand.id == job_id):
+                job = cand
+                break
+        if job is None:
+            raise KeyError(job_id)
+        p = Path(job.log_path)
+        if not p.exists():
+            return []
+        return p.read_text(encoding="utf-8", errors="ignore").splitlines()[-n:]
+
+
+def _default_runners(root: Path, clean_dir: Path, data_root: Path, models_dir: Path) -> dict:
+    def fetch_predict(log_path: Path) -> int:
+        from .footystats_fixtures import fetch_fixtures as fs_fetch
+        from .guardian_fixtures import fetch_fixtures as g_fetch, write_fixtures_csv
+        from .odds_api import OddsClient
+
+        gf, _ = g_fetch(days=7)
+        ff, _ = fs_fetch(days=7)
+        frames = [f for f in (gf, ff) if len(f)]
+        fixtures = pd.concat(frames, ignore_index=True)
+        fixtures = fixtures.drop_duplicates(subset=["date", "league", "home", "away"], keep="first")
+        fixtures = fixtures.sort_values(["date", "league", "time"], kind="stable").reset_index(drop=True)
+        target = data_root / "fixtures.csv"
+        write_fixtures_csv(fixtures, target)
+        odds = bool(OddsClient().api_key)
+        predict_fixtures_file(target, data_root, models_dir, clean_dir, odds_source=odds)
+        return 0
+
+    def train(log_path: Path) -> int:
+        train_and_save_models(DEFAULT_LEAGUES, data_root, models_dir)
+        return 0
+
+    def overnight(log_path: Path) -> int:
+        with open(log_path, "ab") as lf:
+            return subprocess.run(["bash", str(root / "scripts" / "overnight_run.sh")],
+                                  cwd=root, stdout=lf, stderr=subprocess.STDOUT).returncode
+
+    return {"fetch_predict": fetch_predict, "train": train, "overnight": overnight}
+
+
+def _read_csv(path: Path) -> pd.DataFrame:
+    if not path.exists() or path.stat().st_size == 0:
+        return pd.DataFrame()
+    try:
+        return pd.read_csv(path, low_memory=False)
+    except Exception:
+        return pd.DataFrame()
+
+
+def _jsonable(value):
+    if isinstance(value, float) and value != value:  # NaN (where() re-casts None back to NaN in float cols)
+        return None
+    if isinstance(value, float) and value in (float("inf"), float("-inf")):
+        return None
+    if isinstance(value, pd.Timestamp):
+        return str(value)
+    return value
+
+
+def _records(df: pd.DataFrame) -> list[dict]:
+    if df.empty:
+        return []
+    return [{k: _jsonable(v) for k, v in row.items()} for row in df.to_dict("records")]
+
+
+def create_app(root: Path | None = None, clean_dir: Path | None = None, data_root: Path | None = None,
+               models_dir: Path | None = None, runners: dict | None = None) -> FastAPI:
+    root = Path(root) if root else Path(__file__).resolve().parents[2]
+    clean_dir = Path(clean_dir) if clean_dir else root / "clean-data"
+    data_root = Path(data_root) if data_root else root / "soccer-data"
+    models_dir = Path(models_dir) if models_dir else root / "models"
+    templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+    manager = JobManager(root / "logs" / ".automation.lock",
+                         runners=runners or _default_runners(root, clean_dir, data_root, models_dir))
+    app = FastAPI(title="Football Predictions", docs_url=None, redoc_url=None)
+    app.state.manager = manager
+    app.state.root = root
+    app.state.clean_dir = clean_dir
+    app.state.data_root = data_root
+    app.state.models_dir = models_dir
+    _chip_cache: dict = {}
+
+    # ---- service helpers -------------------------------------------------
+    def fixtures_payload() -> dict:
+        df = _read_csv(clean_dir / "fixture_predictions.csv")
+        if df.empty:
+            return {}
+        df = df.copy()
+        if "edge_best_h" in df.columns:
+            eb = df[["edge_best_h", "edge_best_d", "edge_best_a"]].apply(
+                pd.to_numeric, errors="coerce")
+            best_idx = eb.idxmax(axis=1)
+            df["_edge_best_max"] = eb.max(axis=1)
+            df["_edge_best_side"] = [str(c).split("_")[-1].upper() for c in best_idx]
+        grouped: dict[str, list[dict]] = {}
+        for league, g in df.groupby("league"):
+            grouped[str(league)] = _records(g)
+        return grouped
+
+    def model_chips() -> list[dict]:
+        chips = []
+        for path in sorted(models_dir.glob("*.joblib")):
+            mtime = path.stat().st_mtime
+            key = str(path)
+            if key not in _chip_cache or _chip_cache[key][0] != mtime:
+                trained, kind = "?", "?"
+                try:
+                    from .persist import load_league_model
+
+                    saved = load_league_model(path)
+                    trained = saved.trained_through
+                    kind = getattr(saved.bundle.config, "kind", "?")
+                except Exception:
+                    pass
+                _chip_cache[key] = (mtime, {"league": path.stem, "trained_through": trained, "kind": kind})
+            chips.append(_chip_cache[key][1])
+        return chips
+
+    def timer_next() -> str:
+        try:
+            out = subprocess.run(["systemctl", "--user", "list-timers", "--all", "--no-pager"],
+                                 capture_output=True, text=True, timeout=5).stdout
+            for line in out.splitlines():
+                if "football-predictions-weekly.timer" in line:
+                    parts = line.split()
+                    if len(parts) >= 2 and parts[0][0].isdigit():
+                        return f"{parts[0]} {parts[1]}"
+        except Exception:
+            pass
+        return "unknown"
+
+    def metrics_payload() -> dict:
+        metrics = _read_csv(clean_dir / "metrics.csv")
+        pooled = []
+        if not metrics.empty and "league" in metrics.columns:
+            pooled = _records(metrics[metrics["league"] == "ALL"])
+        snap_path = clean_dir / "phase5" / "baseline_phase3_snapshot.csv"
+        snap = _read_csv(snap_path)
+        baseline = _records(snap[snap["league"] == "ALL"]) if not snap.empty and "league" in snap else []
+        ece_rows = []
+        bins = _read_csv(clean_dir / "reliability_bins.csv")
+        if not bins.empty and "league" in bins.columns:
+            all_bins = bins[bins["league"] == "ALL"]
+            for keys, g in all_bins.groupby(["market", "model", "class_label"]):
+                n = g["n"].sum()
+                if n:
+                    ece = float((g["n"] / n * (g["obs_freq"] - g["mean_pred"]).abs()).sum())
+                    ece_rows.append({"market": keys[0], "model": keys[1], "class_label": keys[2],
+                                     "ece": round(ece, 4), "width_pct": round(min(ece / 0.05 * 100, 100), 1)})
+        return {"pooled": pooled, "baseline": baseline, "ece": ece_rows}
+
+    # ---- pages -----------------------------------------------------------
+    @app.get("/", response_class=HTMLResponse)
+    def dashboard(request: Request):
+        try:
+            tail = manager.log_tail(n=30)
+        except KeyError:
+            tail = []
+        return templates.TemplateResponse(request, "index.html", {
+            "request": request,
+            "fixtures_by_league": fixtures_payload(),
+            "league_names": LEAGUES,
+            "models": model_chips(),
+            "job": manager.status(),
+            "log_tail": tail,
+            "timer_next": timer_next(),
+            "error": request.query_params.get("error", ""),
+        })
+
+    @app.get("/metrics", response_class=HTMLResponse)
+    def metrics_page(request: Request):
+        return templates.TemplateResponse(request, "metrics.html", {
+            "request": request, "data": metrics_payload(), "job": manager.status(),
+        })
+
+    # ---- API -------------------------------------------------------------
+    @app.get("/healthz")
+    @app.get("/api/health")
+    def health():
+        return {"status": "ok", "job": manager.status()}
+
+    @app.get("/api/fixtures")
+    def api_fixtures():
+        grouped = fixtures_payload()
+        return {"leagues": grouped, "count": sum(len(v) for v in grouped.values())}
+
+    @app.get("/api/metrics")
+    def api_metrics():
+        return metrics_payload()
+
+    @app.get("/api/jobs")
+    def api_jobs():
+        return {"current": manager.status(),
+                "history": [j.as_dict() for j in manager.history[-10:]]}
+
+    @app.get("/api/jobs/{job_id}/log")
+    def api_job_log(job_id: str, n: int = 120):
+        try:
+            return {"job_id": job_id, "lines": manager.log_tail(job_id, n)}
+        except KeyError:
+            raise HTTPException(status_code=404, detail=f"unknown job {job_id}")
+
+    def _start(name: str):
+        try:
+            job = manager.start(name)
+        except JobBusyError as exc:
+            raise HTTPException(status_code=409, detail=str(exc))
+        except KeyError:
+            raise HTTPException(status_code=404, detail=f"unknown job {name}")
+        return job
+
+    @app.post("/api/jobs/fetch-predict")
+    def post_fetch_predict():
+        return JSONResponse(_start("fetch_predict").as_dict(), status_code=202)
+
+    @app.post("/api/jobs/train")
+    def post_train():
+        return JSONResponse(_start("train").as_dict(), status_code=202)
+
+    @app.post("/api/jobs/overnight")
+    def post_overnight():
+        return JSONResponse(_start("overnight").as_dict(), status_code=202)
+
+    # HTML form triggers (redirect back to dashboard)
+    def _form_start(request: Request, name: str):
+        try:
+            manager.start(name)
+            return RedirectResponse("/", status_code=303)
+        except JobBusyError as exc:
+            return RedirectResponse(f"/?error={exc}", status_code=303)
+
+    @app.post("/jobs/fetch-predict")
+    def form_fetch_predict(request: Request):
+        return _form_start(request, "fetch_predict")
+
+    @app.post("/jobs/train")
+    def form_train(request: Request):
+        return _form_start(request, "train")
+
+    @app.post("/jobs/overnight")
+    def form_overnight(request: Request):
+        return _form_start(request, "overnight")
+
+    return app
+
+
+__all__ = ["create_app", "JobManager", "JobBusyError"]

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block content %}
+{% if error %}<div class="err">{{ error }}</div>{% endif %}
+
+<div class="card">
+  <h2>Jobs</h2>
+  <p class="muted">Weekly scheduled run: next {{ timer_next }} (systemd timer, Mondays 02:00). One job at a time; jobs share the automation lock with the scheduled run.</p>
+  <p>Status: <strong>{{ job.status if job.status is defined else job }}</strong>{% if job.name %} — {{ job.name }}{% endif %}{% if job.message %} ({{ job.message }}){% endif %}</p>
+  <form method="post" action="/jobs/fetch-predict" style="display:inline"><button type="submit">Fetch + predict (with odds)</button></form>
+  <form method="post" action="/jobs/train" style="display:inline"><button type="submit">Train models</button></form>
+  <form method="post" action="/jobs/overnight" style="display:inline"><button type="submit">Full overnight run</button></form>
+  {% if log_tail %}<pre class="log">{{ log_tail | join("\n") }}</pre>{% endif %}
+</div>
+
+<div class="card">
+  <h2>Models</h2>
+  <div class="chips">
+    {% for m in models %}<span>{{ m.league }} · through {{ m.trained_through }} · {{ m.kind }}</span>{% else %}<span>no saved models</span>{% endfor %}
+  </div>
+</div>
+
+{% for league, rows in fixtures_by_league.items() %}
+<div class="card">
+  <h2>{{ league_names.get(league, league) }} ({{ league }}, {{ rows | length }})</h2>
+  <table>
+    <tr><th>Date</th><th>Match</th><th>1X2</th><th>Pick</th><th>BTTS</th><th>Top score</th><th>Odds med (H/D/A)</th><th>Edge best</th></tr>
+    {% for r in rows %}
+    <tr>
+      <td>{{ r.date }} {{ r.time if r.time is defined and r.time else "" }}</td>
+      <td>{{ r.home }} v {{ r.away }}</td>
+      <td>
+        <span class="bar bh" style="width:{{ (r.pH * 100) | round(1) }}px"></span>{{ (r.pH * 100) | round(0) | int }}%
+        <span class="bar bd" style="width:{{ (r.pD * 100) | round(1) }}px"></span>{{ (r.pD * 100) | round(0) | int }}%
+        <span class="bar ba" style="width:{{ (r.pA * 100) | round(1) }}px"></span>{{ (r.pA * 100) | round(0) | int }}%
+      </td>
+      <td>{{ r.pred_1x2 }} ({{ (r.conf_1x2 * 100) | round(0) | int }}%)</td>
+      <td>{{ (r.p_btts * 100) | round(0) | int }}%</td>
+      <td>{{ r.top_score_1 }} ({{ (r.p_top_score_1 * 100) | round(1) }}%)</td>
+      <td>{% if r.odds_median_h %}{{ r.odds_median_h | round(2) }} / {{ r.odds_median_d | round(2) }} / {{ r.odds_median_a | round(2) }}{% else %}—{% endif %}</td>
+      <td class="{{ 'hot' if r._edge_best_max is number and r._edge_best_max > 0.10 else '' }}">{% if r._edge_best_max is number %}{{ r._edge_best_side }} {{ '%+.0f%%' | format(r._edge_best_max * 100) }}{% else %}—{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% else %}
+<div class="card"><p>No fixture predictions yet. Use “Fetch + predict” above.</p></div>
+{% endfor %}
+{% endblock %}

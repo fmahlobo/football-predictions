@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2>Current model (pooled, walk-forward)</h2>
+  <table>
+    <tr><th>Market</th><th>Model</th><th>Metric</th><th>Value</th></tr>
+    {% for r in data.pooled %}
+    <tr><td>{{ r.market }}</td><td>{{ r.model }}</td><td>{{ r.metric }}</td><td>{{ '%0.4f' | format(r.value) if r.value is number else r.value }}</td></tr>
+    {% else %}<tr><td colspan="4">No metrics yet — run a backtest.</td></tr>{% endfor %}
+  </table>
+</div>
+
+<div class="card">
+  <h2>Phase 3 baseline (snapshot)</h2>
+  <table>
+    <tr><th>Market</th><th>Model</th><th>Metric</th><th>Value</th></tr>
+    {% for r in data.baseline %}
+    <tr><td>{{ r.market }}</td><td>{{ r.model }}</td><td>{{ r.metric }}</td><td>{{ '%0.4f' | format(r.value) if r.value is number else r.value }}</td></tr>
+    {% else %}<tr><td colspan="4">No snapshot available.</td></tr>{% endfor %}
+  </table>
+</div>
+
+<div class="card">
+  <h2>Reliability ECE (current run, ALL leagues)</h2>
+  <p class="muted">Lower is better. Bars scaled to ECE 0.05.</p>
+  <table>
+    <tr><th>Market</th><th>Model</th><th>Class</th><th>ECE</th><th></th></tr>
+    {% for r in data.ece %}
+    <tr><td>{{ r.market }}</td><td>{{ r.model }}</td><td>{{ r.class_label }}</td><td>{{ '%.4f' | format(r.ece) }}</td>
+    <td><span class="ecebar" style="width:{{ r.width_pct }}%"></span></td></tr>
+    {% else %}<tr><td colspan="5">No reliability bins yet — run a backtest (finalize writes them).</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}
