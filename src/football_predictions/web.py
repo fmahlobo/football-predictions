@@ -23,10 +23,28 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from .config import DEFAULT_LEAGUES, LEAGUES
-from .pipeline import predict_fixtures_file, train_and_save_models
 from .prediction_log import evaluate_ledger
 
 TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
+
+
+def predict_fixtures_file(*args, **kwargs):
+    """Lazy delegate to pipeline.predict_fixtures_file.
+
+    The pipeline pulls in sklearn/scipy; importing it lazily keeps the
+    read-only dashboard (e.g. the Vercel deployment) importable without the
+    heavy training stack. Tests may monkeypatch this name on the module.
+    """
+    from .pipeline import predict_fixtures_file as _predict
+
+    return _predict(*args, **kwargs)
+
+
+def train_and_save_models(*args, **kwargs):
+    """Lazy delegate to pipeline.train_and_save_models (see predict_fixtures_file)."""
+    from .pipeline import train_and_save_models as _train
+
+    return _train(*args, **kwargs)
 
 
 class JobBusyError(RuntimeError):
@@ -253,7 +271,10 @@ def _records(df: pd.DataFrame) -> list[dict]:
 
 
 def create_app(root: Path | None = None, clean_dir: Path | None = None, data_root: Path | None = None,
-               models_dir: Path | None = None, runners: dict | None = None) -> FastAPI:
+               models_dir: Path | None = None, runners: dict | None = None,
+               jobs_enabled: bool = True) -> FastAPI:
+    # jobs_enabled=False: read-only deployment (e.g. Vercel snapshot) — job
+    # trigger endpoints refuse with 405 and the template hides the buttons.
     root = Path(root) if root else Path(__file__).resolve().parents[2]
     clean_dir = Path(clean_dir) if clean_dir else root / "clean-data"
     data_root = Path(data_root) if data_root else root / "soccer-data"
@@ -379,6 +400,7 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
         return templates.TemplateResponse(request, "index.html", {
             "request": request,
             "fixtures_by_league": grouped,
+            "jobs_enabled": jobs_enabled,
             "unmodeled_today": unmodeled_today_payload(),
             "today_str": datetime.now().date().isoformat(),
             "next_fixture_date": min(all_dates) if all_dates else "",
@@ -427,6 +449,8 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
             raise HTTPException(status_code=404, detail=f"unknown job {job_id}")
 
     def _start(name: str):
+        if not jobs_enabled:
+            raise HTTPException(status_code=405, detail="jobs are disabled in this read-only deployment")
         try:
             job = manager.start(name)
         except JobBusyError as exc:
@@ -449,6 +473,8 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
 
     # HTML form triggers (redirect back to dashboard)
     def _form_start(request: Request, name: str):
+        if not jobs_enabled:
+            raise HTTPException(status_code=405, detail="jobs are disabled in this read-only deployment")
         try:
             manager.start(name)
             return RedirectResponse("/", status_code=303)

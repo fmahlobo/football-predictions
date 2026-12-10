@@ -8,3 +8,4 @@ outputs/
 models/
 logs/
 .env
+.vercel/

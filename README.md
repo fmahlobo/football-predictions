@@ -144,6 +144,16 @@ actual results (football-data files for modeled leagues, Guardian results
 pages for cups/Europe) and prints accuracy/log-loss/RPS per league and tier;
 the same summary is on the dashboard metrics page.
 
+## Deployment (Vercel, read-only snapshot)
+
+The Vercel deployment (`api/index.py`) serves a committed snapshot of the
+dashboard data (`snapshot/`, plus `prediction_log.csv`) with job triggers
+disabled — the local machine's weekly pipeline remains the source of truth.
+Refresh the snapshot with `scripts/update_vercel_snapshot.sh`, commit, and
+redeploy with `vercel deploy --prod`. Note the snapshot goes stale by
+design: modeled fixtures are only displayed while their dates are today or
+in the future, so redeploy after each weekly run to keep it current.
+
 ## Baseline results (walk-forward, 9 leagues, 2013/14–2026/27 to 6 Dec 2026)
 
 43,183 played matches · 21,592 out-of-sample predictions. Overall

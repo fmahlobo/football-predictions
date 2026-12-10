@@ -1,0 +1,13 @@
+.git
+.vercel
+.venv
+.env
+__pycache__
+.pytest_cache
+clean-data/
+soccer-data/
+models/
+logs/
+scripts/
+tests/
+docs/

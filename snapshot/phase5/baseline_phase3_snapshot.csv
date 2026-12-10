@@ -1,0 +1,21 @@
+league,market,model,metric,value,n
+ALL,1X2,gbm,log_loss,1.1751,21592
+ALL,1X2,gbm,rps,0.4287,21592
+ALL,1X2,gbm,accuracy,0.4826,21592
+ALL,1X2,poisson,log_loss,1.0226,21592
+ALL,BTTS,gbm,log_loss,0.7484,21592
+ALL,BTTS,gbm,accuracy,0.5333,21592
+ALL,O/U 2.5,poisson_matrix,log_loss,0.6954,21592
+ALL,total_goals,regressor,mae,1.3485,21592
+ALL,total_goals,poisson,mae,1.3263,21592
+ALL,correct_score,poisson_top1,hit_rate,0.1215,21592
+ALL,1X2,market_avg_close,log_loss,0.9727,21592
+B1,1X2,gbm,log_loss,1.4441,1821
+D1,1X2,gbm,log_loss,1.1667,2043
+E0,1X2,gbm,log_loss,1.1864,2540
+E1,1X2,gbm,log_loss,1.0959,3702
+F1,1X2,gbm,log_loss,1.1675,2367
+I1,1X2,gbm,log_loss,1.1907,2540
+N1,1X2,gbm,log_loss,1.1954,2019
+P1,1X2,gbm,log_loss,1.0748,2014
+SP1,1X2,gbm,log_loss,1.1476,2546

@@ -174,6 +174,18 @@ def test_run_fetch_predict_uses_press_day(tmp_path, monkeypatch):
     assert list(ledger["home"]) == ["EuropaTeam"]
 
 
+def test_jobs_disabled_read_only_mode(tmp_path):
+    _seed(tmp_path)
+    runners = {"fetch_predict": lambda log: 0, "train": lambda log: 0, "overnight": lambda log: 0}
+    c = TestClient(create_app(root=tmp_path, runners=runners, jobs_enabled=False))
+    page = c.get("/")
+    assert page.status_code == 200
+    assert "Read-only deployed snapshot" in page.text
+    assert "Fetch + predict (7 days from today" not in page.text
+    assert c.post("/api/jobs/fetch-predict").status_code == 405
+    assert c.post("/jobs/fetch-predict", follow_redirects=False).status_code == 405
+
+
 def test_health(client):
     r = client.get("/healthz")
     assert r.status_code == 200 and r.json()["status"] == "ok"

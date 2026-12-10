@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Refresh the committed Vercel snapshot from current local outputs, then
+# commit + redeploy (`vercel deploy --prod`) to publish the refresh.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+# Flat layout (not snapshot/clean-data/...) so .gitignore/.vercelignore
+# patterns for the local clean-data/ and soccer-data/ dirs don't match it.
+mkdir -p snapshot/phase5
+cp clean-data/fixture_predictions.csv clean-data/metrics.csv clean-data/reliability_bins.csv snapshot/
+cp clean-data/phase5/baseline_phase3_snapshot.csv snapshot/phase5/
+cp soccer-data/today_unmodeled.csv snapshot/
+echo "snapshot updated:"
+find snapshot -type f | sort
+echo "prediction_log.csv is served from the repo root (commit it with the snapshot)."

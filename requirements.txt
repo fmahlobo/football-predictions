@@ -1,0 +1,8 @@
+# Read-only Vercel deployment only (api/index.py). The local training
+# pipeline additionally needs scipy/scikit-learn/beautifulsoup4 (pyproject.toml),
+# which are imported lazily and are not required to serve the snapshot.
+fastapi>=0.166.0
+jinja2>=3.1.6
+pandas>=2.2
+numpy>=1.26
+python-multipart>=0.0.34
