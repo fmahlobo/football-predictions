@@ -209,9 +209,17 @@ def load_fixtures_csv(path: Path) -> pd.DataFrame:
 
 def validate_fixtures(fixtures: pd.DataFrame,
                       known_by_league: dict[str, set[str]]) -> tuple[pd.DataFrame, list[str]]:
-    """Canonicalise team names where a safe match exists; collect warnings for the rest."""
+    """Canonicalise team names where a safe match exists; collect warnings for the rest.
+
+    Successful aliases are summarised once per league (deduped by mapping)
+    instead of one line per fixture, since fetcher names (Guardian /
+    FootyStats) routinely differ from football-data names for most teams.
+    Unknown teams still get an individual WARNING line.
+    """
     out = fixtures.copy()
     issues: list[str] = []
+    aliases: dict[str, list[tuple[str, str]]] = {}
+    alias_seen: dict[str, set[tuple[str, str]]] = {}
     for i, r in out.iterrows():
         known = known_by_league.get(r["league"], set())
         if not known:
@@ -220,10 +228,18 @@ def validate_fixtures(fixtures: pd.DataFrame,
         for side in ("home", "away"):
             canon, status, suggestion = canonical_team(r[side], known)
             if status == "alias" and canon != r[side]:
-                issues.append(f"{r['date'].date()} {r['league']}: {side} {r[side]!r} -> {canon!r} (alias)")
+                key = (str(r[side]), str(canon))
+                seen = alias_seen.setdefault(str(r["league"]), set())
+                if key not in seen:
+                    seen.add(key)
+                    aliases.setdefault(str(r["league"]), []).append(key)
                 out.loc[i, side] = canon
             elif status == "unknown":
                 hint = f" (did you mean {suggestion!r}?)" if suggestion else ""
                 issues.append(f"{r['date'].date()} {r['league']}: WARNING unknown {side} team {r[side]!r}{hint} "
                               f"— model will use default rating")
+    for league in sorted(aliases):
+        mappings = aliases[league]
+        rendered = ", ".join(f"{raw!r} -> {canon!r}" for raw, canon in mappings)
+        issues.append(f"{league}: {len(mappings)} team-name alias(es) applied: {rendered}")
     return out, issues

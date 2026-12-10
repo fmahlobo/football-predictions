@@ -208,11 +208,12 @@ def test_fixture_csv_loading_and_aliases(tmp_path):
         "date,league,home,away,time,ah_line\n"
         "2026-12-20,E0,Manchester City,Chelsea,16:30,-0.5\n"
         "2026-12-21,Premier League,Tottenham Hotspur,Arsenal,,\n"
-        "2027-01-03,D1,Bayern Munich,Borussia Dortmund,,\n",
+        "2027-01-03,D1,Bayern Munich,Borussia Dortmund,,\n"
+        "2027-01-04,E0,Manchester City,Arsenal,,\n",
         encoding="utf-8",
     )
     df = load_fixtures_csv(path)
-    assert list(df["league"]) == ["E0", "E0", "D1"]
+    assert list(df["league"]) == ["E0", "E0", "D1", "E0"]
     assert df.loc[0, "ah_line"] == pytest.approx(-0.5)
     assert str(df.loc[2, "date"].date()) == "2027-01-03"  # ISO date not day-first swapped
 
@@ -223,6 +224,12 @@ def test_fixture_csv_loading_and_aliases(tmp_path):
     assert out.loc[1, "home"] == "Tottenham"
     assert out.loc[2, "away"] == "Dortmund"
     assert any("alias" in i for i in issues)
+    # Aliases collapse to one deduped summary line per league, not per fixture.
+    alias_issues = [i for i in issues if "alias" in i]
+    assert len(alias_issues) == 2  # E0 (2 mappings) + D1 (1 mapping); duplicate Man City row deduped
+    assert any(i.startswith("E0: 2 team-name alias(es)") and "'Manchester City' -> 'Man City'" in i
+               for i in alias_issues)
+    assert any(i.startswith("D1: 1 team-name alias(es)") for i in alias_issues)
     assert canonical_team("Man City", known["E0"]) == ("Man City", "exact", None)
     canon, status, suggestion = canonical_team("Manchster City", known["E0"])
     assert status == "unknown" and suggestion == "Man City"
