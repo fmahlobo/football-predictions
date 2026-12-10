@@ -22,14 +22,25 @@
 
 {% if unmodeled_today %}
 <div class="card">
-  <h2>Today's other games ({{ today_str }}) — no model, not predicted</h2>
-  <p class="muted">Fetched today in competitions without a trained model. Listed for completeness only — no probabilities are shown for these.</p>
+  <h2>Today's other games ({{ today_str }})</h2>
+  <p class="muted">Competitions without a trained GBM model. Probabilities are hybrid (experimental — from each team's domestic-league ratings, blended with market odds where available). Tier C = a team with no domestic data, so no prediction.</p>
   {% for comp, rows in unmodeled_today.items() %}
   <h3>{{ comp }} ({{ rows | length }})</h3>
   <table>
-    <tr><th>Kickoff</th><th>Match</th></tr>
+    <tr><th>Kickoff</th><th>Match</th><th>Tier</th><th>Pick</th><th>1X2</th><th>BTTS</th></tr>
     {% for r in rows %}
-    <tr><td>{{ r.time if r.time is defined and r.time else "" }}</td><td>{{ r.home }} v {{ r.away }}</td></tr>
+    <tr>
+      <td>{{ r.time if r.time is defined and r.time else "" }}</td>
+      <td>{{ r.home }} v {{ r.away }}</td>
+      <td>{{ r.tier if r.tier is defined and r.tier else "—" }}</td>
+      <td>{% if r.pH is not none and r.pH is defined %}{{ r.pred_1x2 }} ({{ (r.conf_1x2 * 100) | round(0) | int }}%){% else %}—{% endif %}</td>
+      <td>{% if r.pH is not none and r.pH is defined %}
+        <span class="bar bh" style="width:{{ (r.pH * 100) | round(1) }}px"></span>{{ (r.pH * 100) | round(0) | int }}%
+        <span class="bar bd" style="width:{{ (r.pD * 100) | round(1) }}px"></span>{{ (r.pD * 100) | round(0) | int }}%
+        <span class="bar ba" style="width:{{ (r.pA * 100) | round(1) }}px"></span>{{ (r.pA * 100) | round(0) | int }}%
+        {% else %}—{% endif %}</td>
+      <td>{% if r.p_btts is not none and r.p_btts is defined %}{{ (r.p_btts * 100) | round(0) | int }}%{% else %}—{% endif %}</td>
+    </tr>
     {% endfor %}
   </table>
   {% endfor %}

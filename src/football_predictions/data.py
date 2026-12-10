@@ -71,7 +71,11 @@ def _strip_team_names(df: pd.DataFrame) -> pd.DataFrame:
 
 def load_season_file(path: Path, div: str) -> pd.DataFrame:
     season = path.stem  # e.g. '2425' — from the manifest location, not file contents
-    df = pd.read_csv(path, low_memory=False, encoding="utf-8-sig")
+    try:
+        # encoding_errors: some league files (e.g. SC0) contain stray latin-1 bytes.
+        df = pd.read_csv(path, low_memory=False, encoding="utf-8-sig", encoding_errors="ignore")
+    except (UnicodeDecodeError, TypeError, ValueError):
+        df = pd.read_csv(path, low_memory=False, encoding="utf-8-sig")
     df = df.rename(columns={**RENAME, **ODDS_RENAME})
     keep = [c for c in KEEP if c in df.columns]
     df = df[keep].copy()

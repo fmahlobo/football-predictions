@@ -48,6 +48,55 @@ def download_season(div: str, season: str, root: Path, force: bool = False, retr
     raise RuntimeError(f"download failed for {div} {season} after {retries} attempts: {last_exc}") from last_exc
 
 
+NEW_LEAGUE_URL = "https://www.football-data.co.uk/new/{code}.csv"
+
+
+def _valid_new_csv(path: Path) -> bool:
+    if not path.exists() or path.stat().st_size < 200:
+        return False
+    with path.open(encoding="utf-8", errors="ignore") as fh:
+        header = fh.readline()
+    return "Home" in header and "HG" in header
+
+
+def download_new_league(code: str, root: Path, force: bool = False, max_age_days: int | None = 7,
+                        retries: int = 3) -> Path:
+    """Download a football-data 'new leagues' single-file dataset (all seasons in one CSV).
+
+    Stored as soccer-data/<CODE>/current.csv with columns
+    Country,League,Season,Date,Time,Home,Away,HG,AG,... (see hybrid loader).
+    Skipped when the local copy is valid and younger than max_age_days (None = always skip if valid).
+    """
+    import time as _time
+
+    dest = root / code / "current.csv"
+    if not force and _valid_new_csv(dest):
+        if max_age_days is None:
+            return dest
+        age_days = (_time.time() - dest.stat().st_mtime) / 86400.0
+        if age_days < max_age_days:
+            return dest
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    url = NEW_LEAGUE_URL.format(code=code)
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    tmp = dest.with_suffix(".tmp")
+    last_exc: Exception | None = None
+    for attempt in range(retries):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as resp, tmp.open("wb") as out:
+                out.write(resp.read())
+            if not _valid_new_csv(tmp):
+                tmp.unlink(missing_ok=True)
+                raise ValueError(f"downloaded new-league file for {code} failed validation")
+            tmp.replace(dest)
+            return dest
+        except Exception as exc:
+            last_exc = exc
+            if attempt < retries - 1:
+                _time.sleep(2 ** attempt)
+    raise RuntimeError(f"download failed for new league {code}: {last_exc}") from last_exc
+
+
 def download_all(
     leagues: list[str],
     from_season: str,

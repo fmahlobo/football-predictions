@@ -15,7 +15,7 @@ from pathlib import Path
 import pandas as pd
 
 from . import data as data_mod
-from .config import DEFAULT_FROM_SEASON, DEFAULT_LEAGUES
+from .config import DEFAULT_FROM_SEASON, DEFAULT_LEAGUES, LEAGUES
 from .download import download_all
 from .features import FeatureConfig, build_features
 from .fixture import build_fixture_features
@@ -23,6 +23,7 @@ from .markets import add_odds_columns
 from .metrics import compute_metrics, reliability_table, render_report
 from .fixture_ingestion import load_fixtures_csv, validate_fixtures
 from .models import ModelConfig, fit_models, predict_dataframe, walk_forward
+from .prediction_log import append_predictions
 from .persist import SavedLeagueModel, load_league_model, model_path, save_league_model
 
 def load_elo_tuning(path: Path) -> dict[str, FeatureConfig]:
@@ -222,7 +223,8 @@ def predict_fixtures_file(fixtures_path: Path, data_root: Path = Path("soccer-da
                           models_dir: Path = Path("models"), clean_dir: Path = Path("clean-data"),
                           model_cfg: ModelConfig | None = None, feature_cfg: FeatureConfig | None = None,
                           refresh_models: bool = False, odds_source: bool = False,
-                          odds_regions: tuple[str, ...] = ("eu",)) -> tuple[pd.DataFrame, list[str]]:
+                          odds_regions: tuple[str, ...] = ("eu",),
+                          ledger_path: Path | None = None) -> tuple[pd.DataFrame, list[str]]:
     """Batch-predict a manual fixtures CSV. Trains+saves any missing league model first.
 
     odds_source=True enriches rows with The Odds API consensus prices
@@ -279,7 +281,9 @@ def predict_fixtures_file(fixtures_path: Path, data_root: Path = Path("soccer-da
         if pd.notna(r.ah_line):
             X["ah_line"] = r.ah_line
         pred = predict_dataframe(saved.bundle, X).iloc[0].to_dict()
-        row_out = {"date": r.date, "league": r.league, "home": r.home, "away": r.away, **pred}
+        row_out = {"date": r.date, "league": r.league, "home": r.home, "away": r.away,
+                   "time": getattr(r, "time", ""), "trained_through": saved.trained_through,
+                   "model_kind": getattr(saved.bundle.config, "kind", "?"), **pred}
         if odds_by_league:
             from .odds_api import attach_odds_to_row
 
@@ -293,6 +297,32 @@ def predict_fixtures_file(fixtures_path: Path, data_root: Path = Path("soccer-da
     print(f"predicted {len(out)} fixtures -> {clean_dir / 'fixture_predictions.csv'}")
     for div, g in out.groupby("league"):
         print(f"  {div}: {len(g)} fixtures")
+
+    # Live prediction ledger: record these predictions pre-kickoff for later
+    # settling against actual results (see prediction_log.py).
+    resolved_ledger = Path(ledger_path) if ledger_path else Path(clean_dir).parent / "prediction_log.csv"
+    ledger_rows = pd.DataFrame([
+        {"date": r.get("date"), "time": r.get("time", ""), "league": r.get("league"),
+         "competition": LEAGUES.get(str(r.get("league")), str(r.get("league"))),
+         "home": r.get("home"), "away": r.get("away"), "source": "model", "tier": "modeled",
+         "model_kind": r.get("model_kind", ""), "trained_through": r.get("trained_through", ""),
+         "pH": r.get("pH"), "pD": r.get("pD"), "pA": r.get("pA"),
+         "model_pH": r.get("pH"), "model_pD": r.get("pD"), "model_pA": r.get("pA"),
+         "market_pH": r.get("oddsapi_pH"), "market_pD": r.get("oddsapi_pD"), "market_pA": r.get("oddsapi_pA"),
+         "pred_1x2": r.get("pred_1x2", ""), "conf_1x2": r.get("conf_1x2"),
+         "p_btts": r.get("p_btts"), "top_score_1": r.get("top_score_1", ""),
+         "exp_total_goals": r.get("exp_total_goals"),
+         "lambda_home": r.get("exp_goals_home"), "lambda_away": r.get("exp_goals_away"),
+         "odds_median_h": r.get("odds_median_h"), "odds_median_d": r.get("odds_median_d"),
+         "odds_median_a": r.get("odds_median_a")}
+        for r in rows
+    ])
+    try:
+        appended, skipped_log = append_predictions(ledger_rows, resolved_ledger)
+        print(f"prediction log: +{appended} new row(s), {skipped_log} skipped (duplicate/late) -> {resolved_ledger}")
+    except Exception as exc:
+        issues.append(f"WARNING prediction log write failed ({exc}) — predictions were NOT recorded")
+
     for issue in issues:
         print(f"  ! {issue}")
     return out, issues

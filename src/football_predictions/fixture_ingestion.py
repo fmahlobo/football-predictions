@@ -98,6 +98,14 @@ TEAM_ALIASES = {
     "leuven": "Oud-Heverlee Leuven", "royal antwerp": "Antwerp",
     "sk beveren": "Waasland-Beveren", "cercle brugge ksv": "Cercle Brugge",
     "sv zulte-waregem": "Waregem", "sint truiden": "St Truiden",
+    # Guardian/Odds spellings vs trained names (verified against league files).
+    "agf": "Aarhus", "mjallby aif": "Mjallby", "red bull salzburg": "Salzburg",
+    "burton albion": "Burton", "burton a": "Burton", "mk dons": "Milton Keynes Dons",
+    "peterborough": "Peterboro", "peterborough united": "Peterboro",
+    "sheffield wednesday": "Sheffield Weds", "plymouth argyle": "Plymouth",
+    "jagiellonia bialystok": "Jagiellonia", "jagiellonia białystok": "Jagiellonia",
+    "ofi": "OFI Crete", "olympiacos": "Olympiakos",
+    "universitatea craiova": "Craiova",
 }
 
 HEADER_ALIASES = {
@@ -139,19 +147,35 @@ def canonical_team(name: str, known_teams: set[str]) -> tuple[str, str, str | No
     alias = TEAM_ALIASES.get(_norm(raw))
     if alias and alias in known_teams:
         return alias, "alias", None
-    if alias:
-        return raw, "unknown", alias
+    # Alias target may belong to a different league's short-name convention
+    # (e.g. "Sheffield Weds" in E1 vs "Sheff Wed" in E2): fall through to
+    # affix-insensitive matching instead of giving up here.
     # accent/case-insensitive match against known teams
     by_norm = {_norm(t): t for t in known_teams}
     if _norm(raw) in by_norm:
         return by_norm[_norm(raw)], "alias", None
-    # suffix-insensitive: strip FC/AFC/CF/SC/United from both sides, unique match only
+    # affix-insensitive: strip FC/SC/SP/... prefixes and FC/City/Town/County/...
+    # suffixes (repeatedly, e.g. "Stockport County FC"), unique match only.
     def strip_suffix(s: str) -> str:
         s = _norm(s)
-        for suf in (" fc", " afc", " cf", " sc", " united"):
-            if s.endswith(suf):
-                return s[: -len(suf)]
-        return s
+        prefixes = ("fc ", "afc ", "sc ", "bk ", "fk ", "sk ", "ifk ", "cf ", "sp ", "sv ", "ac ", "as ", "us ")
+        suffixes = (" fc", " afc", " cf", " sc", " united", " city", " town", " county",
+                    " rovers", " athletic", " wanderers", " utd", " argyle", " albion")
+        changed = True
+        while changed:
+            changed = False
+            for pre in prefixes:
+                if s.startswith(pre):
+                    s = s[len(pre):]
+                    changed = True
+                    break
+            for suf in suffixes:
+                if s.endswith(suf):
+                    s = s[: -len(suf)]
+                    changed = True
+                    break
+        tokens = {"sheff": "sheffield", "wed": "wednesday", "weds": "wednesday"}
+        return " ".join(tokens.get(tok, tok) for tok in s.split())
 
     stripped = {}
     for t in known_teams:

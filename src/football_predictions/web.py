@@ -24,6 +24,7 @@ from fastapi.templating import Jinja2Templates
 
 from .config import DEFAULT_LEAGUES, LEAGUES
 from .pipeline import predict_fixtures_file, train_and_save_models
+from .prediction_log import evaluate_ledger
 
 TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
 
@@ -159,10 +160,36 @@ def _run_fetch_predict(data_root: Path, models_dir: Path, clean_dir: Path,
     skipped = gstats.get("skipped_fixtures") if isinstance(gstats, dict) else None
     unmodeled_path = write_today_unmodeled_csv(skipped, press_day, data_root / "today_unmodeled.csv")
     n_unmodeled = len(filter_today_unmodeled(skipped, press_day))
-    print(f"today's unmodeled games: {n_unmodeled} -> {unmodeled_path} (listed, not predicted)", flush=True)
+    print(f"today's unmodeled games: {n_unmodeled} -> {unmodeled_path} (listed; hybrid predictions below)", flush=True)
+
+    def _hybrid_today() -> None:
+        """Hybrid (experimental) probabilities for today's unmodeled games + ledger rows."""
+        today_df = filter_today_unmodeled(skipped, press_day)
+        if not len(today_df):
+            return
+        try:
+            from .hybrid import hybrid_predictions_for_fixtures, ledger_rows_from_hybrid
+            from .prediction_log import append_predictions as _append_predictions
+
+            enriched = hybrid_predictions_for_fixtures(today_df, data_root, odds_client=OddsClient())
+            cols = list(today_df.columns) + [c for c in enriched.columns if c not in today_df.columns]
+            enriched[cols].to_csv(unmodeled_path, index=False)
+            tier_counts = enriched["tier"].value_counts().to_dict() if "tier" in enriched.columns else {}
+            print(f"hybrid predictions for {press_day}: {len(enriched)} games "
+                  f"(Tier A {tier_counts.get('A', 0)}, B {tier_counts.get('B', 0)}, C {tier_counts.get('C', 0)}) "
+                  f"-> {unmodeled_path}", flush=True)
+            ledger_p = Path(data_root).parent / "prediction_log.csv"
+            appended, skipped_log = _append_predictions(ledger_rows_from_hybrid(enriched), ledger_p)
+            print(f"prediction log: +{appended} hybrid row(s), {skipped_log} skipped "
+                  f"(duplicate/late) -> {ledger_p}", flush=True)
+        except Exception:
+            traceback.print_exc()
+            print("  ! hybrid predictions failed — today's games remain listed without probabilities", flush=True)
+
     if not frames:
         print(f"no modeled-league fixtures from {start} to {end}; nothing to predict", flush=True)
         write_fixtures_csv(pd.DataFrame(columns=["date", "league", "home", "away", "time"]), target)
+        _hybrid_today()
         return 0
     fixtures = pd.concat(frames, ignore_index=True)
     # Defensive inclusive filter: never drop press-day games, never keep earlier ones.
@@ -176,9 +203,11 @@ def _run_fetch_predict(data_root: Path, models_dir: Path, clean_dir: Path,
               f"{press_day}, earliest {dates.min()}, latest {dates.max()}", flush=True)
     else:
         print(f"no modeled-league fixtures from {start} to {end}; nothing to predict", flush=True)
+        _hybrid_today()
         return 0
     odds = bool(OddsClient().api_key)
     predict_fixtures_file(target, data_root, models_dir, clean_dir, odds_source=odds)
+    _hybrid_today()
     return 0
 
 
@@ -238,6 +267,7 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
     app.state.clean_dir = clean_dir
     app.state.data_root = data_root
     app.state.models_dir = models_dir
+    app.state.ledger_path = root / "prediction_log.csv"
     _chip_cache: dict = {}
 
     # ---- service helpers -------------------------------------------------
@@ -255,9 +285,9 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
         if "edge_best_h" in df.columns:
             eb = df[["edge_best_h", "edge_best_d", "edge_best_a"]].apply(
                 pd.to_numeric, errors="coerce")
-            best_idx = eb.idxmax(axis=1)
-            df["_edge_best_max"] = eb.max(axis=1)
-            df["_edge_best_side"] = [str(c).split("_")[-1].upper() for c in best_idx]
+            df["_edge_best_max"] = eb.max(axis=1)  # NaN for unpriced rows (no crash)
+            _sides = ["H", "D", "A"]
+            df["_edge_best_side"] = [_sides[int(i)] for i in eb.to_numpy().argmax(axis=1)]
         grouped: dict[str, list[dict]] = {}
         for league, g in df.groupby("league"):
             grouped[str(league)] = _records(g)
@@ -331,7 +361,11 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
                     ece = float((g["n"] / n * (g["obs_freq"] - g["mean_pred"]).abs()).sum())
                     ece_rows.append({"market": keys[0], "model": keys[1], "class_label": keys[2],
                                      "ece": round(ece, 4), "width_pct": round(min(ece / 0.05 * 100, 100), 1)})
-        return {"pooled": pooled, "baseline": baseline, "ece": ece_rows}
+        try:
+            ledger_rows = _records(evaluate_ledger(root / "prediction_log.csv"))
+        except Exception:
+            ledger_rows = []
+        return {"pooled": pooled, "baseline": baseline, "ece": ece_rows, "ledger": ledger_rows}
 
     # ---- pages -----------------------------------------------------------
     @app.get("/", response_class=HTMLResponse)

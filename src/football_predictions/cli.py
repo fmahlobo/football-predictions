@@ -91,6 +91,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--refresh-models", action="store_true", help="retrain saved models even if present")
     p.add_argument("--odds", action="store_true", help="enrich with The Odds API consensus prices (needs THE_ODDS_API_KEY)")
     p.add_argument("--odds-regions", default="eu", help="comma-separated regions, e.g. eu,uk (default eu)")
+    p.add_argument("--ledger", default=None, help="prediction log path (default: prediction_log.csv next to --clean-dir)")
+
+    p = sub.add_parser("evaluate-predictions", help="backfill actual results into prediction_log.csv and evaluate recorded predictions")
+    p.add_argument("--ledger", default="prediction_log.csv")
+    p.add_argument("--data-root", default="soccer-data")
+    p.add_argument("--clean-dir", default="clean-data", help="evaluation summary written here as prediction_evaluation.csv")
 
     p = sub.add_parser("serve", help="run the local web dashboard (default 127.0.0.1:8765)")
     p.add_argument("--host", default="127.0.0.1")
@@ -209,10 +215,36 @@ def main(argv: list[str] | None = None) -> int:
             predict_fixtures_file(Path(args.file), Path(args.data_root), Path(args.models_dir),
                                   Path(args.clean_dir), refresh_models=args.refresh_models,
                                   odds_source=args.odds,
-                                  odds_regions=tuple(v.strip() for v in args.odds_regions.split(",") if v.strip()))
+                                  odds_regions=tuple(v.strip() for v in args.odds_regions.split(",") if v.strip()),
+                                  ledger_path=Path(args.ledger) if args.ledger else None)
         except (FileNotFoundError, ValueError) as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 2
+        return 0
+
+    if args.command == "evaluate-predictions":
+        import pandas as pd
+
+        from .prediction_log import backfill_results, evaluate_ledger
+
+        ledger = Path(args.ledger)
+        if not ledger.exists():
+            print(f"error: prediction log not found: {ledger} (run fetch+predict / predict-fixtures first)",
+                  file=sys.stderr)
+            return 2
+        settled_new = backfill_results(ledger, Path(args.data_root))
+        print(f"backfilled {settled_new} new result(s) -> {ledger}")
+        summary = evaluate_ledger(ledger)
+        out_path = Path(args.clean_dir) / "prediction_evaluation.csv"
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        summary.to_csv(out_path, index=False)
+        print(f"evaluation -> {out_path}")
+        for r in summary.itertuples():
+            def fmt(v):
+                return f"{v:.4f}" if pd.notna(v) else "—"
+            print(f"  {r.scope:6} {str(r.league):22} tier={r.tier:8} predicted={r.n_predictions} settled={r.n_settled} "
+                  f"acc={fmt(r.accuracy)} logloss={fmt(r.logloss)} logloss_model={fmt(r.logloss_model)} "
+                  f"rps={fmt(r.rps)} btts_logloss={fmt(r.btts_logloss)}")
         return 0
 
     if args.command == "serve":

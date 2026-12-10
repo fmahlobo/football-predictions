@@ -26,6 +26,7 @@ USER_AGENT = "football-predictions/0.1 (personal research)"
 SPORT_KEYS = {
     "E0": "soccer_epl",
     "E1": "soccer_efl_champ",
+    "E2": "soccer_england_league1",
     "D1": "soccer_germany_bundesliga",
     "I1": "soccer_italy_serie_a",
     "SP1": "soccer_spain_la_liga",
@@ -33,6 +34,10 @@ SPORT_KEYS = {
     "N1": "soccer_netherlands_eredivisie",
     "P1": "soccer_portugal_primeira_liga",
     "B1": "soccer_belgium_first_div",
+    # European competitions (hybrid predictions; pseudo-codes, not modeled leagues)
+    "UEL": "soccer_uefa_europa_league",
+    "UECL": "soccer_uefa_europa_conference_league",
+    "UCL": "soccer_uefa_champs_league",
 }
 
 

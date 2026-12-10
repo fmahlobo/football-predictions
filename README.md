@@ -72,7 +72,7 @@ date,league,home,away,time,ah_line
 - Or fetch real fixtures automatically:
   `uv run football-predictions fetch-fixtures --days 7` downloads the next
   7 days into `soccer-data/fixtures.csv` from the Guardian (Premier League,
-  Championship, Bundesliga, Serie A, La Liga, Ligue 1) plus FootyStats
+  Championship, League One, Bundesliga, Serie A, La Liga, Ligue 1) plus FootyStats
   league pages for the remaining modeled leagues (Eredivisie, Primeira
   Liga, Belgian Pro League) — inspect/edit it before predicting.
   `--no-footystats` skips the FootyStats part. The overnight script does
@@ -129,9 +129,20 @@ No authentication — intended for local use only; don't bind it externally.
 "Fetch + predict" anchors its window to the press day: it fetches modeled
 games from today (inclusive) for the next 7 days and predicts them, and the
 dashboard only displays fixtures dated today or later. Today's games in
-competitions without a model (e.g. Europa/Conference League on a Thursday)
-are also listed on the dashboard under "Today's other games" — fetched and
-shown with kickoff times, but not predicted.
+competitions without a GBM model (e.g. Europa/Conference League on a
+Thursday) are listed under "Today's other games" with hybrid (experimental)
+probabilities where both teams have domestic-league ratings in the rating
+pool — blended with Odds API market prices where available — and no
+probability for teams with no domestic data (Tier C). League One joined the
+modeled leagues (E2) on 2026-12-10; the baseline table below remains the
+original 9-league walk-forward snapshot.
+
+Every prediction made by Fetch + predict / `predict-fixtures` is recorded
+before kickoff in `prediction_log.csv` (project root, deduped, late entries
+refused). `uv run football-predictions evaluate-predictions` backfills
+actual results (football-data files for modeled leagues, Guardian results
+pages for cups/Europe) and prints accuracy/log-loss/RPS per league and tier;
+the same summary is on the dashboard metrics page.
 
 ## Baseline results (walk-forward, 9 leagues, 2013/14–2026/27 to 6 Dec 2026)
 

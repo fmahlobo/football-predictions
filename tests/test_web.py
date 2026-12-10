@@ -51,6 +51,13 @@ def _seed(root: Path) -> None:
         {"date": past, "competition": "League One", "home": "StaleTeam", "away": "OldTeam", "time": "19:45"},
     ]).to_csv(data_root / "today_unmodeled.csv", index=False)
     pd.DataFrame([
+        {"date": past, "time": "15:00", "league": "E0", "competition": "Premier League",
+         "home": "Arsenal", "away": "Chelsea", "source": "model", "tier": "modeled",
+         "pH": 0.6, "pD": 0.25, "pA": 0.15, "model_pH": 0.6, "model_pD": 0.25, "model_pA": 0.15,
+         "pred_1x2": "H", "conf_1x2": 0.6, "p_btts": 0.5,
+         "actual_home_goals": 2, "actual_away_goals": 1, "actual_outcome": "H"},
+    ]).to_csv(root / "prediction_log.csv", index=False)
+    pd.DataFrame([
         {"league": "ALL", "market": "1X2", "model": "gbm", "metric": "log_loss", "value": 1.0043, "n": 21592},
         {"league": "ALL", "market": "1X2", "model": "market_avg_mixed", "metric": "log_loss", "value": 0.9727, "n": 21592},
     ]).to_csv(clean / "metrics.csv", index=False)
@@ -131,10 +138,25 @@ def test_run_fetch_predict_uses_press_day(tmp_path, monkeypatch):
         api_key = ""
         remaining = None
 
+    import football_predictions.hybrid as hybrid_mod
+
+    def fake_hybrid(fixtures, data_root, odds_client=None):
+        out = fixtures.copy()
+        out["tier"] = "B"
+        out["home_canonical"] = out["home"]; out["away_canonical"] = out["away"]
+        out["home_league"] = "E0"; out["away_league"] = "SC0"
+        out["pH"] = 0.5; out["pD"] = 0.3; out["pA"] = 0.2
+        out["model_pH"] = 0.5; out["model_pD"] = 0.3; out["model_pA"] = 0.2
+        out["pred_1x2"] = "H"; out["conf_1x2"] = 0.5; out["p_btts"] = 0.4
+        out["top_score_1"] = "1-0"; out["exp_total_goals"] = 2.8
+        out["lambda_home"] = 1.6; out["lambda_away"] = 1.2; out["probs_source"] = "model"
+        return out
+
     monkeypatch.setattr(g_mod, "fetch_fixtures", fake_g)
     monkeypatch.setattr(fs_mod, "fetch_fixtures", fake_fs)
     monkeypatch.setattr(web_mod, "predict_fixtures_file", fake_predict)
     monkeypatch.setattr(odds_mod, "OddsClient", NoKeyClient)
+    monkeypatch.setattr(hybrid_mod, "hybrid_predictions_for_fixtures", fake_hybrid)
 
     rc = _run_fetch_predict(tmp_path / "soccer-data", tmp_path / "models",
                             tmp_path / "clean-data", press)
@@ -146,6 +168,10 @@ def test_run_fetch_predict_uses_press_day(tmp_path, monkeypatch):
     unmodeled = pd.read_csv(tmp_path / "soccer-data" / "today_unmodeled.csv")
     assert list(unmodeled["home"]) == ["EuropaTeam"]  # press-day unmodeled kept, later-day row excluded
     assert list(unmodeled["competition"]) == ["Europa League"]
+    assert list(unmodeled["tier"]) == ["B"] and list(unmodeled["pH"]) == [0.5]  # hybrid enrichment written back
+    ledger = pd.read_csv(tmp_path / "prediction_log.csv")
+    assert list(ledger["source"]) == ["hybrid"] and list(ledger["league"]) == ["UEL"]
+    assert list(ledger["home"]) == ["EuropaTeam"]
 
 
 def test_health(client):
@@ -163,6 +189,22 @@ def test_dashboard_renders_fixtures(client):
     assert "StaleTeam" not in r.text  # yesterday's unmodeled rows are stale, too
 
 
+def test_dashboard_tolerates_unpriced_rows(tmp_path):
+    """All-NaN edge columns (odds fetch failed for a league) must not crash the dashboard."""
+    _seed(tmp_path)
+    fx_path = tmp_path / "clean-data" / "fixture_predictions.csv"
+    fx = pd.read_csv(fx_path)
+    for col in ("edge_best_h", "edge_best_d", "edge_best_a", "odds_median_h"):
+        fx.loc[1, col] = float("nan")  # row 1 = first future-dated row (row 0 is in the past, filtered out)
+    fx.to_csv(fx_path, index=False)
+    runners = {"fetch_predict": lambda log: 0, "train": lambda log: 0, "overnight": lambda log: 0}
+    c = TestClient(create_app(root=tmp_path, runners=runners))
+    assert c.get("/").status_code == 200
+    data = c.get("/api/fixtures").json()
+    assert data["count"] == 2
+    assert data["leagues"]["E0"][0]["_edge_best_max"] is None
+
+
 def test_api_fixtures_and_metrics(client):
     fx = client.get("/api/fixtures").json()
     assert fx["count"] == 2 and len(fx["leagues"]["E0"]) == 2
@@ -172,6 +214,7 @@ def test_api_fixtures_and_metrics(client):
     assert m["pooled"] and m["baseline"] and m["ece"]
     page = client.get("/metrics")
     assert page.status_code == 200 and "1.0043" in page.text
+    assert "Live prediction log" in page.text and "1.0000" in page.text  # seeded settled ledger row: correct H pick
 
 
 def _wait_done(client, timeout=10):

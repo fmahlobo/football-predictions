@@ -30,6 +30,7 @@ USER_AGENT = "football-predictions/0.1 (personal research; https://www.theguardi
 GUARDIAN_LEAGUES = {
     "premier league": "E0",
     "championship": "E1",
+    "league one": "E2",
     "bundesliga": "D1",
     "serie a": "I1",
     "la liga": "SP1",
@@ -170,6 +171,68 @@ def write_today_unmodeled_csv(skipped: pd.DataFrame | None, press_day: date, pat
     path.parent.mkdir(parents=True, exist_ok=True)
     formatted.to_csv(path, index=False)
     return path
+
+
+RESULTS_COLUMNS = ["date", "competition", "home", "away", "home_goals", "away_goals"]
+
+
+def results_page_url(d: date) -> str:
+    return f"{BASE_URL}/results/{d.year}/{d.strftime('%b')}/{d.day:02d}"
+
+
+def parse_results_html(html: str) -> pd.DataFrame:
+    """Parse a Guardian results page: columns date, competition, home, away, goals.
+
+    Row structure (verified live): li > a > span(status, e.g. FT) + div(home span)
+    + span(score: home-goals span, separator, away-goals span) + div(away text).
+    Rows without a numeric score (not yet played) are skipped. Duplicate
+    competition blocks on the page may repeat a match; callers dedupe.
+    """
+    soup = BeautifulSoup(html, "html.parser")
+    rows: list[dict] = []
+    current_date: date | None = None
+    current_comp: str | None = None
+    for el in soup.find_all(["h2", "h3", "li"]):
+        if el.name == "h2":
+            d = _parse_h2_date(el.get_text(" ", strip=True))
+            if d is not None:
+                current_date = d
+                current_comp = None
+            continue
+        if el.name == "h3":
+            link = el.find("a")
+            current_comp = (link.get_text(" ", strip=True) if link else el.get_text(" ", strip=True)).strip()
+            continue
+        if current_date is None or current_comp is None:
+            continue
+        a = el.find("a")
+        if a is None:
+            continue
+        divs = a.find_all("div", recursive=False)
+        spans = a.find_all("span", recursive=False)
+        if len(divs) < 2 or len(spans) < 2:
+            continue
+        score_texts = [s.get_text(" ", strip=True) for s in spans[1].find_all("span")]
+        score_texts = [t for t in score_texts if t]
+        if len(score_texts) != 2 or not all(t.lstrip("-").isdigit() for t in score_texts):
+            continue
+        home_span = divs[0].find("span")
+        home = (home_span.get_text(" ", strip=True) if home_span else divs[0].get_text(" ", strip=True)).strip()
+        away = divs[1].get_text(" ", strip=True).strip()
+        if home and away:
+            rows.append({"date": current_date, "competition": current_comp, "home": home, "away": away,
+                         "home_goals": int(score_texts[0]), "away_goals": int(score_texts[1])})
+    return pd.DataFrame(rows, columns=RESULTS_COLUMNS)
+
+
+def fetch_results_for_date(d: date, fetcher=fetch_page) -> pd.DataFrame:
+    """Played results for one date (page covers d, d-1, d-2; filtered to d, deduped)."""
+    page = parse_results_html(fetcher(results_page_url(d)))
+    if not len(page):
+        return page
+    page = page[pd.to_datetime(page["date"]).dt.date == d]
+    return (page.drop_duplicates(subset=["date", "competition", "home", "away"], keep="first")
+            .sort_values(["competition", "home"], kind="stable").reset_index(drop=True))
 
 
 def write_fixtures_csv(fixtures: pd.DataFrame, path: Path) -> Path:

@@ -8,6 +8,7 @@ from datetime import date
 LEAGUES: dict[str, str] = {
     "E0": "Premier League",
     "E1": "Championship",
+    "E2": "League One",
     "SP1": "La Liga",
     "D1": "Bundesliga",
     "I1": "Serie A",
