@@ -126,6 +126,9 @@ and odds edges, metrics/reliability page, and single-flight job triggers
 (fetch + predict, train models, full overnight run) sharing the automation
 lock with the scheduled pipeline. JSON API under `/api/*` mirrors the pages.
 No authentication — intended for local use only; don't bind it externally.
+"Fetch + predict" anchors its window to the press day: it fetches modeled
+games from today (inclusive) for the next 7 days and predicts them, and the
+dashboard only displays fixtures dated today or later.
 
 ## Baseline results (walk-forward, 9 leagues, 2013/14–2026/27 to 6 Dec 2026)
 

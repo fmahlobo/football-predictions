@@ -17,7 +17,13 @@ def _seed(root: Path) -> None:
     (clean / "phase5").mkdir(parents=True)
     future1 = (date.today() + timedelta(days=3)).isoformat()
     future2 = (date.today() + timedelta(days=4)).isoformat()
+    past = (date.today() - timedelta(days=2)).isoformat()
     pd.DataFrame([
+        {"date": past, "league": "E0", "home": "PastTeam", "away": "OldTeam", "time": "15:00",
+         "pH": 0.4, "pD": 0.3, "pA": 0.3, "pred_1x2": "H", "conf_1x2": 0.4,
+         "p_btts": 0.5, "pred_btts": "BTTS", "tg_reg": 2.5, "tg_poisson": 2.5,
+         "top_score_1": "1-1", "p_top_score_1": 0.12,
+         "odds_matched": False},
         {"date": future1, "league": "E0", "home": "Arsenal", "away": "Chelsea", "time": "16:30",
          "pH": 0.58, "pD": 0.23, "pA": 0.19, "pred_1x2": "H", "conf_1x2": 0.58,
          "p_btts": 0.56, "pred_btts": "BTTS", "tg_reg": 3.1, "tg_poisson": 2.9,
@@ -73,6 +79,60 @@ def test_serve_dirs_anchor_to_project_root(tmp_path, monkeypatch):
     assert (c2, d2, m2) == (Path("out"), Path("data-x"), Path("models-y"))
 
 
+def test_fetch_window_anchors_to_press_day():
+    from football_predictions.web import _fetch_window
+
+    start, end = _fetch_window(date(2026, 12, 20))
+    assert start == date(2026, 12, 20)  # day 1 = press day, inclusive
+    assert end == date(2026, 12, 26)  # 7-day window
+
+
+def test_run_fetch_predict_uses_press_day(tmp_path, monkeypatch):
+    import football_predictions.footystats_fixtures as fs_mod
+    import football_predictions.guardian_fixtures as g_mod
+    import football_predictions.odds_api as odds_mod
+    import football_predictions.web as web_mod
+    from football_predictions.web import _run_fetch_predict
+
+    press = date(2026, 12, 20)
+    captured = {}
+
+    def fake_g(days=7, start=None, leagues=None, fetcher=None):
+        captured["guardian"] = (days, start)
+        return pd.DataFrame([
+            {"date": press, "league": "E0", "home": "Arsenal", "away": "Chelsea", "time": "16:30"},
+            {"date": press - timedelta(days=1), "league": "E0", "home": "Stale", "away": "Old", "time": "15:00"},
+        ]), {}
+
+    def fake_fs(days=7, start=None, leagues=None, fetcher=None):
+        captured["footystats"] = (days, start)
+        return pd.DataFrame(columns=["date", "league", "home", "away", "time"]), {}
+
+    predicted = {}
+
+    def fake_predict(target, data_root, models_dir, clean_dir, odds_source=False):
+        predicted["target"] = target
+        predicted["odds_source"] = odds_source
+        return pd.DataFrame(), []
+
+    class NoKeyClient:
+        api_key = ""
+        remaining = None
+
+    monkeypatch.setattr(g_mod, "fetch_fixtures", fake_g)
+    monkeypatch.setattr(fs_mod, "fetch_fixtures", fake_fs)
+    monkeypatch.setattr(web_mod, "predict_fixtures_file", fake_predict)
+    monkeypatch.setattr(odds_mod, "OddsClient", NoKeyClient)
+
+    rc = _run_fetch_predict(tmp_path / "soccer-data", tmp_path / "models",
+                            tmp_path / "clean-data", press)
+    assert rc == 0
+    assert captured == {"guardian": (7, press), "footystats": (7, press)}
+    written = pd.read_csv(tmp_path / "soccer-data" / "fixtures.csv")
+    assert list(written["home"]) == ["Arsenal"]  # press-day kept, pre-press row dropped
+    assert predicted["odds_source"] is False  # no key -> unpriced, still predicted
+
+
 def test_health(client):
     r = client.get("/healthz")
     assert r.status_code == 200 and r.json()["status"] == "ok"
@@ -83,6 +143,7 @@ def test_dashboard_renders_fixtures(client):
     assert r.status_code == 200
     assert "Arsenal" in r.text and "Fetch + predict" in r.text and "E0" in r.text
     assert "No modeled-league fixtures today" in r.text  # seeded fixtures are all future-dated
+    assert "PastTeam" not in r.text and "7 days from today" in r.text  # stale past rows hidden
 
 
 def test_api_fixtures_and_metrics(client):

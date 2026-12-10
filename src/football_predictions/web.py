@@ -14,7 +14,7 @@ import subprocess
 import threading
 import traceback
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pandas as pd
@@ -123,23 +123,57 @@ class JobManager:
         return p.read_text(encoding="utf-8", errors="ignore").splitlines()[-n:]
 
 
+FETCH_PREDICT_DAYS = 7
+
+
+def _fetch_window(press_day: date, days: int = FETCH_PREDICT_DAYS) -> tuple[date, date]:
+    """Inclusive fetch window anchored to the press day: day 1 is press day itself."""
+    return press_day, press_day + timedelta(days=days - 1)
+
+
+def _run_fetch_predict(data_root: Path, models_dir: Path, clean_dir: Path,
+                       press_day: date, days: int = FETCH_PREDICT_DAYS) -> int:
+    """Fetch modeled-league fixtures for [press_day, press_day+days) and predict them.
+
+    The window is evaluated when the job runs (i.e. when the user presses the
+    button), never at server start, so pressing fetch+predict on any day
+    always covers that day onward.
+    """
+    from .footystats_fixtures import fetch_fixtures as fs_fetch
+    from .guardian_fixtures import fetch_fixtures as g_fetch, write_fixtures_csv
+    from .odds_api import OddsClient
+
+    start, end = _fetch_window(press_day, days)
+    print(f"fetch window: {start} to {end} ({days} days, day 1 = press day {press_day})", flush=True)
+    gf, _ = g_fetch(days=days, start=start)
+    ff, _ = fs_fetch(days=days, start=start)
+    frames = [f for f in (gf, ff) if len(f)]
+    target = data_root / "fixtures.csv"
+    if not frames:
+        print(f"no modeled-league fixtures from {start} to {end}; nothing to predict", flush=True)
+        write_fixtures_csv(pd.DataFrame(columns=["date", "league", "home", "away", "time"]), target)
+        return 0
+    fixtures = pd.concat(frames, ignore_index=True)
+    # Defensive inclusive filter: never drop press-day games, never keep earlier ones.
+    fixtures = fixtures[pd.to_datetime(fixtures["date"]) >= pd.Timestamp(start)]
+    fixtures = fixtures.drop_duplicates(subset=["date", "league", "home", "away"], keep="first")
+    fixtures = fixtures.sort_values(["date", "league", "time"], kind="stable").reset_index(drop=True)
+    write_fixtures_csv(fixtures, target)
+    if len(fixtures):
+        dates = pd.to_datetime(fixtures["date"]).dt.date
+        print(f"fetched {len(fixtures)} fixtures; {int((dates == press_day).sum())} on press day "
+              f"{press_day}, earliest {dates.min()}, latest {dates.max()}", flush=True)
+    else:
+        print(f"no modeled-league fixtures from {start} to {end}; nothing to predict", flush=True)
+        return 0
+    odds = bool(OddsClient().api_key)
+    predict_fixtures_file(target, data_root, models_dir, clean_dir, odds_source=odds)
+    return 0
+
+
 def _default_runners(root: Path, clean_dir: Path, data_root: Path, models_dir: Path) -> dict:
     def fetch_predict(log_path: Path) -> int:
-        from .footystats_fixtures import fetch_fixtures as fs_fetch
-        from .guardian_fixtures import fetch_fixtures as g_fetch, write_fixtures_csv
-        from .odds_api import OddsClient
-
-        gf, _ = g_fetch(days=7)
-        ff, _ = fs_fetch(days=7)
-        frames = [f for f in (gf, ff) if len(f)]
-        fixtures = pd.concat(frames, ignore_index=True)
-        fixtures = fixtures.drop_duplicates(subset=["date", "league", "home", "away"], keep="first")
-        fixtures = fixtures.sort_values(["date", "league", "time"], kind="stable").reset_index(drop=True)
-        target = data_root / "fixtures.csv"
-        write_fixtures_csv(fixtures, target)
-        odds = bool(OddsClient().api_key)
-        predict_fixtures_file(target, data_root, models_dir, clean_dir, odds_source=odds)
-        return 0
+        return _run_fetch_predict(data_root, models_dir, clean_dir, date.today())
 
     def train(log_path: Path) -> int:
         train_and_save_models(DEFAULT_LEAGUES, data_root, models_dir)
@@ -201,6 +235,12 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
         if df.empty:
             return {}
         df = df.copy()
+        if "date" in df.columns:
+            # Dashboard is "from today onward": hide stale rows from an earlier
+            # press instead of showing yesterday's games as if current.
+            df = df[df["date"].astype(str).str.slice(0, 10) >= date.today().isoformat()]
+            if df.empty:
+                return {}
         if "edge_best_h" in df.columns:
             eb = df[["edge_best_h", "edge_best_d", "edge_best_a"]].apply(
                 pd.to_numeric, errors="coerce")
@@ -363,4 +403,4 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
     return app
 
 
-__all__ = ["create_app", "JobManager", "JobBusyError"]
+__all__ = ["create_app", "JobManager", "JobBusyError", "FETCH_PREDICT_DAYS", "_fetch_window", "_run_fetch_predict"]
