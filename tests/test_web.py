@@ -60,6 +60,19 @@ def client(tmp_path):
     return TestClient(app)
 
 
+def test_serve_dirs_anchor_to_project_root(tmp_path, monkeypatch):
+    from football_predictions.cli import _serve_dirs
+
+    monkeypatch.chdir(tmp_path)  # any other working directory
+    root, clean_dir, data_root, models_dir = _serve_dirs(None, None, None)
+    assert root.name == "football-predictions"
+    assert clean_dir == root / "clean-data" and clean_dir.is_absolute()
+    assert data_root == root / "soccer-data" and models_dir == root / "models"
+    # Explicit args stay as given (cwd-relative by design).
+    _, c2, d2, m2 = _serve_dirs("out", "data-x", "models-y")
+    assert (c2, d2, m2) == (Path("out"), Path("data-x"), Path("models-y"))
+
+
 def test_health(client):
     r = client.get("/healthz")
     assert r.status_code == 200 and r.json()["status"] == "ok"

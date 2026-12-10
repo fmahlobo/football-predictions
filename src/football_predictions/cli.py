@@ -15,6 +15,18 @@ from .models import ModelConfig
 from .pipeline import _latest_played_date, finalize, get_league_model, predict_fixtures_file, run_backtest, train_and_save_models
 
 
+def _serve_dirs(clean_dir_arg: str | None, data_root_arg: str | None, models_dir_arg: str | None):
+    """Resolve serve dirs: explicit args stay cwd-relative, defaults anchor to the project root
+    (so `serve` works from any working directory, not just the project root)."""
+    root = Path(__file__).resolve().parents[2]
+    return (
+        root,
+        Path(clean_dir_arg) if clean_dir_arg else root / "clean-data",
+        Path(data_root_arg) if data_root_arg else root / "soccer-data",
+        Path(models_dir_arg) if models_dir_arg else root / "models",
+    )
+
+
 def _leagues_arg(value: str | None) -> list[str]:
     if not value:
         return DEFAULT_LEAGUES
@@ -83,9 +95,9 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("serve", help="run the local web dashboard (default 127.0.0.1:8765)")
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=8765)
-    p.add_argument("--data-root", default="soccer-data")
-    p.add_argument("--clean-dir", default="clean-data")
-    p.add_argument("--models-dir", default="models")
+    p.add_argument("--data-root", default=None, help="default: <project>/soccer-data")
+    p.add_argument("--clean-dir", default=None, help="default: <project>/clean-data")
+    p.add_argument("--models-dir", default=None, help="default: <project>/models")
 
     p = sub.add_parser("predict", help="predict one fixture (uses saved model if present, else trains+saves it)")
     p.add_argument("--league", required=True, help="div code, e.g. E0")
@@ -198,8 +210,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.host not in ("127.0.0.1", "localhost", "::1"):
             print(f"warning: binding {args.host} without authentication — local dashboard is intended for localhost only",
                   file=sys.stderr)
-        app = create_app(clean_dir=Path(args.clean_dir), data_root=Path(args.data_root),
-                         models_dir=Path(args.models_dir))
+        root, clean_dir, data_root, models_dir = _serve_dirs(args.clean_dir, args.data_root, args.models_dir)
+        app = create_app(root=root, clean_dir=clean_dir, data_root=data_root, models_dir=models_dir)
         uvicorn.run(app, host=args.host, port=args.port, log_level="info")
         return 0
 
