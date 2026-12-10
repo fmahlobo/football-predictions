@@ -391,6 +391,33 @@ def test_guardian_fetch_mapping_dedupe_and_csv_roundtrip(tmp_path):
     loaded = load_fixtures_csv(out)
     assert list(loaded["league"]) == ["E0"] * 4
     assert loaded.loc[0, "home"] == "Brighton"
+    # Unmodeled rows are retained in stats for listing (not predicted).
+    skipped = stats["skipped_fixtures"]
+    assert "League Two" in set(skipped["competition"])
+    assert "Premier League" not in set(skipped["competition"])
+    assert any(str(d) == "2026-12-20" for d in skipped["date"])
+
+
+def test_today_unmodeled_filter_and_write(tmp_path):
+    from datetime import date
+
+    import pandas as pd
+
+    from football_predictions.guardian_fixtures import filter_today_unmodeled, write_today_unmodeled_csv
+
+    skipped = pd.DataFrame([
+        {"date": date(2026, 12, 20), "competition": "Europa League", "home": "Fenerbahce", "away": "Roma", "time": "20:00"},
+        {"date": date(2026, 12, 21), "competition": "Europa League", "home": "Later", "away": "Team", "time": "20:00"},
+    ])
+    press_day_rows = filter_today_unmodeled(skipped, date(2026, 12, 20))
+    assert list(press_day_rows["home"]) == ["Fenerbahce"]
+    assert len(filter_today_unmodeled(skipped, date(2026, 12, 22))) == 0
+    path = write_today_unmodeled_csv(skipped, date(2026, 12, 20), tmp_path / "today_unmodeled.csv")
+    written = pd.read_csv(path)
+    assert list(written["home"]) == ["Fenerbahce"] and list(written["date"]) == ["2026-12-20"]
+    # Empty input still writes a header-only file.
+    empty_path = write_today_unmodeled_csv(None, date(2026, 12, 20), tmp_path / "empty.csv")
+    assert pd.read_csv(empty_path).empty
 
 
 def test_footystats_parser_sample():

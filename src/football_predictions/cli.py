@@ -149,7 +149,13 @@ def main(argv: list[str] | None = None) -> int:
 
         from .config import LEAGUES
         from .footystats_fixtures import FOOTYSTATS_LEAGUES, fetch_fixtures as fs_fetch
-        from .guardian_fixtures import GUARDIAN_LEAGUES, fetch_fixtures as guardian_fetch, write_fixtures_csv
+        from .guardian_fixtures import (
+            GUARDIAN_LEAGUES,
+            fetch_fixtures as guardian_fetch,
+            filter_today_unmodeled,
+            write_fixtures_csv,
+            write_today_unmodeled_csv,
+        )
 
         leagues = None
         if args.leagues:
@@ -160,6 +166,7 @@ def main(argv: list[str] | None = None) -> int:
         start = _date.fromisoformat(args.start) if args.start else None
         frames = []
         pages = 0
+        gstats = None
         guardian_codes = [c for c in set(GUARDIAN_LEAGUES.values()) if leagues is None or c in leagues]
         if guardian_codes:
             gf, gstats = guardian_fetch(days=args.days, start=start, leagues=guardian_codes)
@@ -185,8 +192,14 @@ def main(argv: list[str] | None = None) -> int:
         start_used = start or _date.today()
         first_date = min(fixtures["date"]) if len(fixtures) else None
         if first_date is not None and first_date > start_used:
-            print(f"note: no modeled-league fixtures on {start_used} (today's other competitions are skipped); "
+            print(f"note: no modeled-league fixtures on {start_used} (today's other competitions are not modeled); "
                   f"first fixtures {first_date}")
+        if gstats is not None:
+            skipped = gstats.get("skipped_fixtures")
+            unmodeled_path = write_today_unmodeled_csv(skipped, start_used,
+                                                       Path(args.out).with_name("today_unmodeled.csv"))
+            print(f"also fetched {len(filter_today_unmodeled(skipped, start_used))} game(s) on {start_used} "
+                  f"in unmodeled competitions -> {unmodeled_path} (listed on dashboard, not predicted)")
         for code, n in fixtures.groupby("league").size().items():
             print(f"  {code}: {n}")
         return 0

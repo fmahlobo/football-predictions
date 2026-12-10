@@ -140,15 +140,26 @@ def _run_fetch_predict(data_root: Path, models_dir: Path, clean_dir: Path,
     always covers that day onward.
     """
     from .footystats_fixtures import fetch_fixtures as fs_fetch
-    from .guardian_fixtures import fetch_fixtures as g_fetch, write_fixtures_csv
+    from .guardian_fixtures import (
+        fetch_fixtures as g_fetch,
+        filter_today_unmodeled,
+        write_fixtures_csv,
+        write_today_unmodeled_csv,
+    )
     from .odds_api import OddsClient
 
     start, end = _fetch_window(press_day, days)
     print(f"fetch window: {start} to {end} ({days} days, day 1 = press day {press_day})", flush=True)
-    gf, _ = g_fetch(days=days, start=start)
+    gf, gstats = g_fetch(days=days, start=start)
     ff, _ = fs_fetch(days=days, start=start)
     frames = [f for f in (gf, ff) if len(f)]
     target = data_root / "fixtures.csv"
+    # Today's games in competitions without a model: listed on the dashboard,
+    # never predicted. Written even when there are no modeled fixtures.
+    skipped = gstats.get("skipped_fixtures") if isinstance(gstats, dict) else None
+    unmodeled_path = write_today_unmodeled_csv(skipped, press_day, data_root / "today_unmodeled.csv")
+    n_unmodeled = len(filter_today_unmodeled(skipped, press_day))
+    print(f"today's unmodeled games: {n_unmodeled} -> {unmodeled_path} (listed, not predicted)", flush=True)
     if not frames:
         print(f"no modeled-league fixtures from {start} to {end}; nothing to predict", flush=True)
         write_fixtures_csv(pd.DataFrame(columns=["date", "league", "home", "away", "time"]), target)
@@ -252,6 +263,24 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
             grouped[str(league)] = _records(g)
         return grouped
 
+    def unmodeled_today_payload() -> dict:
+        """Today's fetched games in competitions without a model, grouped by competition.
+
+        Listed only (no probabilities): the file is rewritten on each
+        fetch+predict, and rows not dated today are hidden so a stale file
+        from an earlier press never shows yesterday's games as today's.
+        """
+        df = _read_csv(data_root / "today_unmodeled.csv")
+        if df.empty or "date" not in df.columns or "competition" not in df.columns:
+            return {}
+        df = df[df["date"].astype(str).str.slice(0, 10) == date.today().isoformat()]
+        if df.empty:
+            return {}
+        grouped: dict[str, list[dict]] = {}
+        for comp, g in df.groupby("competition"):
+            grouped[str(comp)] = _records(g)
+        return grouped
+
     def model_chips() -> list[dict]:
         chips = []
         for path in sorted(models_dir.glob("*.joblib")):
@@ -316,6 +345,7 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
         return templates.TemplateResponse(request, "index.html", {
             "request": request,
             "fixtures_by_league": grouped,
+            "unmodeled_today": unmodeled_today_payload(),
             "today_str": datetime.now().date().isoformat(),
             "next_fixture_date": min(all_dates) if all_dates else "",
             "league_names": LEAGUES,
@@ -341,7 +371,10 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
     @app.get("/api/fixtures")
     def api_fixtures():
         grouped = fixtures_payload()
-        return {"leagues": grouped, "count": sum(len(v) for v in grouped.values())}
+        unmodeled = unmodeled_today_payload()
+        return {"leagues": grouped, "count": sum(len(v) for v in grouped.values()),
+                "unmodeled_today": unmodeled,
+                "unmodeled_today_count": sum(len(v) for v in unmodeled.values())}
 
     @app.get("/api/metrics")
     def api_metrics():

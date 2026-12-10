@@ -20,6 +20,22 @@
   </div>
 </div>
 
+{% if unmodeled_today %}
+<div class="card">
+  <h2>Today's other games ({{ today_str }}) — no model, not predicted</h2>
+  <p class="muted">Fetched today in competitions without a trained model. Listed for completeness only — no probabilities are shown for these.</p>
+  {% for comp, rows in unmodeled_today.items() %}
+  <h3>{{ comp }} ({{ rows | length }})</h3>
+  <table>
+    <tr><th>Kickoff</th><th>Match</th></tr>
+    {% for r in rows %}
+    <tr><td>{{ r.time if r.time is defined and r.time else "" }}</td><td>{{ r.home }} v {{ r.away }}</td></tr>
+    {% endfor %}
+  </table>
+  {% endfor %}
+</div>
+{% endif %}
+
 {% for league, rows in fixtures_by_league.items() %}
 <div class="card">
   <h2>{{ league_names.get(league, league) }} ({{ league }}, {{ rows | length }})</h2>

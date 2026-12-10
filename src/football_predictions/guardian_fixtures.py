@@ -136,7 +136,40 @@ def fetch_fixtures(days: int = 7, start: date | None = None, leagues: list[str] 
     kept = kept.drop_duplicates(subset=["date", "league", "home", "away"], keep="first")
     kept = kept[["date", "league", "home", "away", "time"]].sort_values(["date", "league", "time"], kind="stable")
     stats["fixtures_kept"] = int(len(kept))
+    # Rows in competitions without a model: kept in stats (not predicted) so
+    # callers can still list e.g. today's Europa/Conference games.
+    skipped_rows = (skipped[["date", "competition", "home", "away", "time"]]
+                    .drop_duplicates(subset=["date", "competition", "home", "away"], keep="first")
+                    .sort_values(["date", "competition", "time"], kind="stable")
+                    .reset_index(drop=True))
+    stats["skipped_fixtures"] = skipped_rows
     return kept.reset_index(drop=True), stats
+
+
+UNMODELED_COLUMNS = ["date", "competition", "home", "away", "time"]
+
+
+def filter_today_unmodeled(skipped: pd.DataFrame | None, press_day: date) -> pd.DataFrame:
+    """Rows from `skipped_fixtures` dated exactly `press_day` (the day Fetch was pressed)."""
+    if skipped is None or len(skipped) == 0 or "date" not in skipped.columns:
+        return pd.DataFrame(columns=UNMODELED_COLUMNS)
+    out = skipped.copy()
+    for col in UNMODELED_COLUMNS:
+        if col not in out.columns:
+            out[col] = ""
+    out = out[pd.to_datetime(out["date"]).dt.date == press_day]
+    return out[UNMODELED_COLUMNS].sort_values(["competition", "time"], kind="stable").reset_index(drop=True)
+
+
+def write_today_unmodeled_csv(skipped: pd.DataFrame | None, press_day: date, path: Path) -> Path:
+    """Write press-day unmodeled fixtures (header-only when none) for dashboard listing."""
+    out = filter_today_unmodeled(skipped, press_day)
+    formatted = out.copy()
+    if len(formatted):
+        formatted["date"] = pd.to_datetime(formatted["date"]).dt.strftime("%Y-%m-%d")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    formatted.to_csv(path, index=False)
+    return path
 
 
 def write_fixtures_csv(fixtures: pd.DataFrame, path: Path) -> Path:

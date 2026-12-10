@@ -43,6 +43,13 @@ def _seed(root: Path) -> None:
          "edge_best_h": 0.06, "edge_best_d": -0.11, "edge_best_a": -0.03,
          "odds_matched": True},
     ]).to_csv(clean / "fixture_predictions.csv", index=False)
+    data_root = root / "soccer-data"
+    data_root.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame([
+        {"date": date.today().isoformat(), "competition": "Europa League", "home": "TodayTeam",
+         "away": "OtherTeam", "time": "20:00"},
+        {"date": past, "competition": "League One", "home": "StaleTeam", "away": "OldTeam", "time": "19:45"},
+    ]).to_csv(data_root / "today_unmodeled.csv", index=False)
     pd.DataFrame([
         {"league": "ALL", "market": "1X2", "model": "gbm", "metric": "log_loss", "value": 1.0043, "n": 21592},
         {"league": "ALL", "market": "1X2", "model": "market_avg_mixed", "metric": "log_loss", "value": 0.9727, "n": 21592},
@@ -99,10 +106,15 @@ def test_run_fetch_predict_uses_press_day(tmp_path, monkeypatch):
 
     def fake_g(days=7, start=None, leagues=None, fetcher=None):
         captured["guardian"] = (days, start)
+        skipped = pd.DataFrame([
+            {"date": press, "competition": "Europa League", "home": "EuropaTeam", "away": "Rival", "time": "20:00"},
+            {"date": press + timedelta(days=2), "competition": "Europa League", "home": "LaterTeam",
+             "away": "Rival", "time": "20:00"},
+        ])
         return pd.DataFrame([
             {"date": press, "league": "E0", "home": "Arsenal", "away": "Chelsea", "time": "16:30"},
             {"date": press - timedelta(days=1), "league": "E0", "home": "Stale", "away": "Old", "time": "15:00"},
-        ]), {}
+        ]), {"skipped_fixtures": skipped}
 
     def fake_fs(days=7, start=None, leagues=None, fetcher=None):
         captured["footystats"] = (days, start)
@@ -131,6 +143,9 @@ def test_run_fetch_predict_uses_press_day(tmp_path, monkeypatch):
     written = pd.read_csv(tmp_path / "soccer-data" / "fixtures.csv")
     assert list(written["home"]) == ["Arsenal"]  # press-day kept, pre-press row dropped
     assert predicted["odds_source"] is False  # no key -> unpriced, still predicted
+    unmodeled = pd.read_csv(tmp_path / "soccer-data" / "today_unmodeled.csv")
+    assert list(unmodeled["home"]) == ["EuropaTeam"]  # press-day unmodeled kept, later-day row excluded
+    assert list(unmodeled["competition"]) == ["Europa League"]
 
 
 def test_health(client):
@@ -144,11 +159,15 @@ def test_dashboard_renders_fixtures(client):
     assert "Arsenal" in r.text and "Fetch + predict" in r.text and "E0" in r.text
     assert "No modeled-league fixtures today" in r.text  # seeded fixtures are all future-dated
     assert "PastTeam" not in r.text and "7 days from today" in r.text  # stale past rows hidden
+    assert "Today's other games" in r.text and "TodayTeam" in r.text and "Europa League" in r.text
+    assert "StaleTeam" not in r.text  # yesterday's unmodeled rows are stale, too
 
 
 def test_api_fixtures_and_metrics(client):
     fx = client.get("/api/fixtures").json()
     assert fx["count"] == 2 and len(fx["leagues"]["E0"]) == 2
+    assert fx["unmodeled_today_count"] == 1
+    assert fx["unmodeled_today"]["Europa League"][0]["home"] == "TodayTeam"
     m = client.get("/api/metrics").json()
     assert m["pooled"] and m["baseline"] and m["ece"]
     page = client.get("/metrics")

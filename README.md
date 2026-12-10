@@ -128,7 +128,10 @@ lock with the scheduled pipeline. JSON API under `/api/*` mirrors the pages.
 No authentication — intended for local use only; don't bind it externally.
 "Fetch + predict" anchors its window to the press day: it fetches modeled
 games from today (inclusive) for the next 7 days and predicts them, and the
-dashboard only displays fixtures dated today or later.
+dashboard only displays fixtures dated today or later. Today's games in
+competitions without a model (e.g. Europa/Conference League on a Thursday)
+are also listed on the dashboard under "Today's other games" — fetched and
+shown with kickoff times, but not predicted.
 
 ## Baseline results (walk-forward, 9 leagues, 2013/14–2026/27 to 6 Dec 2026)
 
