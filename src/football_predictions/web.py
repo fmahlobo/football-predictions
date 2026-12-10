@@ -271,9 +271,13 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
             tail = manager.log_tail(n=30)
         except KeyError:
             tail = []
+        grouped = fixtures_payload()
+        all_dates = [str(r["date"])[:10] for rows in grouped.values() for r in rows if r.get("date")]
         return templates.TemplateResponse(request, "index.html", {
             "request": request,
-            "fixtures_by_league": fixtures_payload(),
+            "fixtures_by_league": grouped,
+            "today_str": datetime.now().date().isoformat(),
+            "next_fixture_date": min(all_dates) if all_dates else "",
             "league_names": LEAGUES,
             "models": model_chips(),
             "job": manager.status(),

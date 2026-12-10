@@ -170,6 +170,11 @@ def main(argv: list[str] | None = None) -> int:
         fixtures = fixtures.sort_values(["date", "league", "time"], kind="stable").reset_index(drop=True)
         out = write_fixtures_csv(fixtures, Path(args.out))
         print(f"fetched {len(fixtures)} fixtures from {pages} page(s) -> {out}")
+        start_used = start or _date.today()
+        first_date = min(fixtures["date"]) if len(fixtures) else None
+        if first_date is not None and first_date > start_used:
+            print(f"note: no modeled-league fixtures on {start_used} (today's other competitions are skipped); "
+                  f"first fixtures {first_date}")
         for code, n in fixtures.groupby("league").size().items():
             print(f"  {code}: {n}")
         return 0

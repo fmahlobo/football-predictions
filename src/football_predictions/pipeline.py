@@ -9,6 +9,7 @@ Use ``--fresh`` (backtest) to clear old parts before a run.
 
 from __future__ import annotations
 
+from datetime import date
 from pathlib import Path
 
 import pandas as pd
@@ -228,9 +229,13 @@ def predict_fixtures_file(fixtures_path: Path, data_root: Path = Path("soccer-da
     (requires THE_ODDS_API_KEY env; failures degrade to unpriced rows).
     """
     fixtures = load_fixtures_csv(fixtures_path)
+    if len(fixtures) and fixtures["date"].min().date() > date.today():
+        _issues0 = f"no fixtures dated today ({date.today()}); first fixtures {fixtures['date'].min().date()}"
+    else:
+        _issues0 = None
     model_cfg = model_cfg or ModelConfig()
     feature_cfg = feature_cfg or FeatureConfig()
-    issues: list[str] = []
+    issues: list[str] = [_issues0] if _issues0 else []
     saved_by_league: dict[str, SavedLeagueModel] = {}
     known_by_league: dict[str, set[str]] = {}
 

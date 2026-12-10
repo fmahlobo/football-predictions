@@ -2,6 +2,7 @@
 
 import threading
 import time
+from datetime import date, timedelta
 from pathlib import Path
 
 import pandas as pd
@@ -14,8 +15,10 @@ from football_predictions.web import create_app
 def _seed(root: Path) -> None:
     clean = root / "clean-data"
     (clean / "phase5").mkdir(parents=True)
+    future1 = (date.today() + timedelta(days=3)).isoformat()
+    future2 = (date.today() + timedelta(days=4)).isoformat()
     pd.DataFrame([
-        {"date": "2026-12-20", "league": "E0", "home": "Arsenal", "away": "Chelsea", "time": "16:30",
+        {"date": future1, "league": "E0", "home": "Arsenal", "away": "Chelsea", "time": "16:30",
          "pH": 0.58, "pD": 0.23, "pA": 0.19, "pred_1x2": "H", "conf_1x2": 0.58,
          "p_btts": 0.56, "pred_btts": "BTTS", "tg_reg": 3.1, "tg_poisson": 2.9,
          "top_score_1": "1-0", "p_top_score_1": 0.11,
@@ -24,7 +27,7 @@ def _seed(root: Path) -> None:
          "edge_median_h": 0.16, "edge_median_d": -0.22, "edge_median_a": -0.28,
          "edge_best_h": 0.28, "edge_best_d": -0.17, "edge_best_a": -0.22,
          "odds_matched": True},
-        {"date": "2026-12-21", "league": "E0", "home": "Man City", "away": "Liverpool", "time": "",
+        {"date": future2, "league": "E0", "home": "Man City", "away": "Liverpool", "time": "",
          "pH": 0.53, "pD": 0.24, "pA": 0.23, "pred_1x2": "H", "conf_1x2": 0.53,
          "p_btts": 0.58, "pred_btts": "BTTS", "tg_reg": 3.0, "tg_poisson": 3.1,
          "top_score_1": "1-1", "p_top_score_1": 0.10,
@@ -66,6 +69,7 @@ def test_dashboard_renders_fixtures(client):
     r = client.get("/")
     assert r.status_code == 200
     assert "Arsenal" in r.text and "Fetch + predict" in r.text and "E0" in r.text
+    assert "No modeled-league fixtures today" in r.text  # seeded fixtures are all future-dated
 
 
 def test_api_fixtures_and_metrics(client):

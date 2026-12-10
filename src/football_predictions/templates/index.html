@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 {% if error %}<div class="err">{{ error }}</div>{% endif %}
+{% if next_fixture_date and next_fixture_date > today_str %}<div class="card">No modeled-league fixtures today ({{ today_str }}) — next matches {{ next_fixture_date }}. Today's cup/European fixtures are not modeled and are skipped by the fetcher.</div>{% endif %}
 
 <div class="card">
   <h2>Jobs</h2>
