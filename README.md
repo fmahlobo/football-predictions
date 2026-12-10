@@ -146,6 +146,9 @@ the same summary is on the dashboard metrics page.
 
 ## Deployment (Vercel, read-only snapshot)
 
+Production: https://football-predictions-azure.vercel.app ·
+Source: https://github.com/fmahlobo/football-predictions
+
 The Vercel deployment (`api/index.py`) serves a committed snapshot of the
 dashboard data (`snapshot/`, plus `prediction_log.csv`) with job triggers
 disabled — the local machine's weekly pipeline remains the source of truth.

@@ -1,6 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [{ "source": "/(.*)", "destination": "/api/index.py" }],
   "functions": {
     "api/index.py": {
       "includeFiles": "{snapshot/**,src/football_predictions/**}",

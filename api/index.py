@@ -13,10 +13,31 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from football_predictions.web import create_app  # noqa: E402
 
-app = create_app(
+_inner_app = create_app(
     root=ROOT,
     clean_dir=ROOT / "snapshot",
     data_root=ROOT / "snapshot",
     models_dir=ROOT / "snapshot" / "models",
     jobs_enabled=False,
 )
+
+
+class _StripIndexPrefix:
+    """ASGI wrapper: log the scope Vercel passes and strip any /api/index(.py) prefix."""
+
+    def __init__(self, inner):
+        self.inner = inner
+
+    async def __call__(self, scope, receive, send):
+        if scope.get("type") == "http":
+            for prefix in ("/api/index.py", "/api/index"):
+                path = scope.get("path", "")
+                if path == prefix or path.startswith(prefix + "/"):
+                    scope = dict(scope)
+                    scope["path"] = path[len(prefix):] or "/"
+                    scope["raw_path"] = scope["path"].encode()
+                    break
+        await self.inner(scope, receive, send)
+
+
+app = _StripIndexPrefix(_inner_app)

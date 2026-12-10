@@ -9,3 +9,5 @@ models/
 logs/
 .env
 .vercel/
+.vercel
+.env*
