@@ -105,7 +105,7 @@ TEAM_ALIASES = {
     "sheffield wednesday": "Sheffield Weds", "plymouth argyle": "Plymouth",
     "jagiellonia bialystok": "Jagiellonia", "jagiellonia białystok": "Jagiellonia",
     "ofi": "OFI Crete", "olympiacos": "Olympiakos",
-    "universitatea craiova": "Craiova",
+    "universitatea craiova": "Craiova", "pafos fc": "AE Pafos",
 }
 
 HEADER_ALIASES = {
@@ -150,6 +150,13 @@ def canonical_team(name: str, known_teams: set[str]) -> tuple[str, str, str | No
     # Alias target may belong to a different league's short-name convention
     # (e.g. "Sheffield Weds" in E1 vs "Sheff Wed" in E2): fall through to
     # affix-insensitive matching instead of giving up here.
+    # Reverse alias: raw may be the alias *target* while known teams use an
+    # alias *key* (e.g. raw "Aarhus" vs known "AGF", raw "Sociedad" vs
+    # known "Real Sociedad") — used when matching ledger names to results.
+    known_by_norm = {_norm(t): t for t in known_teams}
+    for alias_key, target in TEAM_ALIASES.items():
+        if _norm(target) == _norm(raw) and _norm(alias_key) in known_by_norm:
+            return known_by_norm[_norm(alias_key)], "alias", None
     # accent/case-insensitive match against known teams
     by_norm = {_norm(t): t for t in known_teams}
     if _norm(raw) in by_norm:

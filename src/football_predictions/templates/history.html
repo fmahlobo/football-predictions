@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2>Past predictions vs actual results</h2>
+  <p class="muted">Every prediction recorded before kickoff in <code>prediction_log.csv</code>, settled with the actual score. Showing {{ data.rows | length }} of {{ data.total }} recorded ({{ data.settled }} settled), latest first.</p>
+  <form method="get" action="/history" style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
+    <select name="league">
+      <option value="">All competitions</option>
+      {% for c in data.competitions %}<option value="{{ c }}" {% if c == league_filter %}selected{% endif %}>{{ c }}</option>{% endfor %}
+    </select>
+    <label><input type="checkbox" name="settled" value="1" {% if settled_only %}checked{% endif %}> Settled only</label>
+    <select name="limit">
+      {% for n in [50, 100, 200, 500] %}<option value="{{ n }}" {% if n == limit %}selected{% endif %}>Latest {{ n }}</option>{% endfor %}
+    </select>
+    <button type="submit">Filter</button>
+  </form>
+  {% if jobs_enabled %}
+  <form method="post" action="/jobs/settle" style="display:inline"><button type="submit">Settle results (refresh scores)</button></form>
+  <span class="muted">Status: <strong>{{ job.status if job.status is defined else job }}</strong>{% if job.name %} — {{ job.name }}{% endif %}</span>
+  {% else %}
+  <p class="muted">Results are settled by the local pipeline and appear here after the next redeploy.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <table>
+    <tr><th>Date</th><th>Competition</th><th>Match</th><th>Prediction</th><th>Actual</th><th>Result</th><th>BTTS</th><th>Top score</th><th>Tier / source</th></tr>
+    {% for r in data.rows %}
+    <tr>
+      <td>{{ r.date }} {{ r.time if r.time else "" }}</td>
+      <td>{{ r.competition }} ({{ r.league }})</td>
+      <td>{{ r.home }} v {{ r.away }}</td>
+      <td>{% if r.pH is not none %}{{ r.pred_1x2 }} — H {{ (r.pH * 100) | round(0) | int }}% · D {{ (r.pD * 100) | round(0) | int }}% · A {{ (r.pA * 100) | round(0) | int }}%{% else %}— no prediction{% endif %}</td>
+      <td>{% if r.actual_score %}{{ r.actual_score }} ({{ r.actual_outcome }}){% else %}pending{% endif %}</td>
+      <td>{% if r.hit_1x2 is none %}—{% elif r.hit_1x2 %}✓ Hit{% else %}✗ Miss{% endif %}</td>
+      <td>{% if r.p_btts is not none %}{{ (r.p_btts * 100) | round(0) | int }}%{% if r.btts_actual is not none %} → {{ "Yes" if r.btts_actual else "No" }}{% endif %}{% else %}—{% endif %}</td>
+      <td>{% if r.top_score_1 %}{{ r.top_score_1 }}{% if r.top_hit is not none %} {{ "✓" if r.top_hit else "✗" }}{% endif %}{% else %}—{% endif %}</td>
+      <td>{{ r.tier }} / {{ r.source }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="9">No prediction history yet — press Fetch + predict on the dashboard first, then Settle results after the games are played.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

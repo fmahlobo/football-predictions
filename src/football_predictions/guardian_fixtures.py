@@ -176,8 +176,11 @@ def write_today_unmodeled_csv(skipped: pd.DataFrame | None, press_day: date, pat
 RESULTS_COLUMNS = ["date", "competition", "home", "away", "home_goals", "away_goals"]
 
 
+RESULTS_BASE_URL = "https://www.theguardian.com/football/results"
+
+
 def results_page_url(d: date) -> str:
-    return f"{BASE_URL}/results/{d.year}/{d.strftime('%b')}/{d.day:02d}"
+    return f"{RESULTS_BASE_URL}/{d.year}/{d.strftime('%b')}/{d.day:02d}"
 
 
 def parse_results_html(html: str) -> pd.DataFrame:

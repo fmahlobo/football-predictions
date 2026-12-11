@@ -184,6 +184,7 @@ def test_jobs_disabled_read_only_mode(tmp_path):
     assert "Fetch + predict (7 days from today" not in page.text
     assert c.post("/api/jobs/fetch-predict").status_code == 405
     assert c.post("/jobs/fetch-predict", follow_redirects=False).status_code == 405
+    assert c.post("/api/jobs/settle").status_code == 405
 
 
 def test_visitor_stats_and_dashboard_display(tmp_path, monkeypatch):
@@ -221,6 +222,34 @@ def test_visitor_stats_and_dashboard_display(tmp_path, monkeypatch):
         assert data["configured"] is True and data["visitors"] == 7 and data["pageviews"] == 19
     finally:
         web_mod._VISITOR_CACHE.update({"at": 0.0, "data": None, "set": False})
+
+
+def test_history_page_and_api(client):
+    page = client.get("/history")
+    assert page.status_code == 200
+    assert "Past predictions vs actual results" in page.text
+    assert "Arsenal" in page.text and "2-1" in page.text and "✓ Hit" in page.text
+    filtered = client.get("/history?league=UEL")
+    assert "Arsenal" not in filtered.text
+    data = client.get("/api/history?settled=true").json()
+    assert data["settled"] == 1 and data["total"] == 1
+    assert data["rows"][0]["actual_score"] == "2-1" and data["rows"][0]["hit_1x2"] is True
+
+
+def test_settle_job_trigger(tmp_path):
+    _seed(tmp_path)
+    ran = []
+
+    def settle_runner(log_path):
+        ran.append(log_path)
+        return 0
+
+    runners = {"fetch_predict": lambda log: 0, "train": lambda log: 0,
+               "overnight": lambda log: 0, "settle": settle_runner}
+    c = TestClient(create_app(root=tmp_path, runners=runners))
+    assert c.post("/api/jobs/settle").status_code == 202
+    job = _wait_done(c)
+    assert job["status"] == "done" and job["name"] == "settle" and ran
 
 
 def test_health(client):

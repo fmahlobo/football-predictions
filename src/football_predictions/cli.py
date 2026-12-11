@@ -232,6 +232,11 @@ def main(argv: list[str] | None = None) -> int:
             print(f"error: prediction log not found: {ledger} (run fetch+predict / predict-fixtures first)",
                   file=sys.stderr)
             return 2
+        # Local season files only update when forced (download skips existing
+        # valid files), so refresh the current season before settling.
+        from .download import refresh_current_season
+
+        refresh_current_season(DEFAULT_LEAGUES, Path(args.data_root))
         settled_new = backfill_results(ledger, Path(args.data_root))
         print(f"backfilled {settled_new} new result(s) -> {ledger}")
         summary = evaluate_ledger(ledger)

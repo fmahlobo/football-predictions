@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import time
 import urllib.request
+from datetime import date
 from pathlib import Path
 
-from .config import BASE_URL, season_codes
+from .config import BASE_URL, season_code_for_date, season_codes
 
 USER_AGENT = "football-predictions/0.1 (personal research; https://www.football-data.co.uk/)"
 
@@ -95,6 +96,26 @@ def download_new_league(code: str, root: Path, force: bool = False, max_age_days
             if attempt < retries - 1:
                 _time.sleep(2 ** attempt)
     raise RuntimeError(f"download failed for new league {code}: {last_exc}") from last_exc
+
+
+def refresh_current_season(divs: list[str], root: Path, today: date | None = None) -> dict[str, Path]:
+    """Force re-download of the current season's file per league.
+
+    download_all/download skips files that merely exist and look valid, so
+    local copies never pick up newly played results (current-season files
+    are downloaded with future fixtures blank). Settling predictions
+    against actuals needs the scores refreshed explicitly. Failures are
+    reported, not fatal (stale file remains in place).
+    """
+    season = season_code_for_date(today or date.today())
+    out: dict[str, Path] = {}
+    for div in divs:
+        try:
+            out[div] = download_season(div, season, Path(root), force=True)
+            print(f"  refreshed {div} {season}")
+        except Exception as exc:
+            print(f"  ! refresh {div} {season} failed: {exc}")
+    return out
 
 
 def download_all(

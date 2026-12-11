@@ -26,6 +26,29 @@ def test_league_one_is_modeled_e2():
     assert GUARDIAN_LEAGUES["league one"] == "E2"
 
 
+def test_refresh_current_season_forces_current(tmp_path, monkeypatch):
+    import football_predictions.download as dl
+
+    seen = []
+    monkeypatch.setattr(dl, "download_season",
+                        lambda div, season, root, force=False: seen.append((div, season, force)) or Path("x.csv"))
+    dl.refresh_current_season(["E0"], tmp_path, today=date(2026, 12, 11))
+    assert seen == [("E0", "2627", True)]
+
+
+def test_run_settle_refreshes_and_evaluates(tmp_path, monkeypatch):
+    import football_predictions.download as dl
+    import football_predictions.prediction_log as pl
+    from football_predictions.web import _run_settle
+
+    calls = []
+    monkeypatch.setattr(dl, "refresh_current_season", lambda divs, root: calls.append(list(divs)) or {})
+    monkeypatch.setattr(pl, "backfill_results", lambda path, data_root: 4)
+    rc = _run_settle(tmp_path, tmp_path / "soccer-data", tmp_path / "clean-data")
+    assert rc == 0 and calls and "E0" in calls[0] and "E2" in calls[0]
+    assert (tmp_path / "clean-data" / "prediction_evaluation.csv").exists()
+
+
 def test_append_predictions_dedupes_and_refuses_late(tmp_path):
     from football_predictions.prediction_log import append_predictions, read_ledger
 
@@ -96,7 +119,9 @@ def test_evaluate_ledger_empty(tmp_path):
 
 
 def test_guardian_results_parser_and_date_filter():
-    from football_predictions.guardian_fixtures import fetch_results_for_date, parse_results_html
+    from football_predictions.guardian_fixtures import fetch_results_for_date, parse_results_html, results_page_url
+
+    assert results_page_url(date(2026, 12, 10)) == "https://www.theguardian.com/football/results/2026/Dec/10"
 
     sample = Path(__file__).parent.joinpath("fixtures", "guardian_results_sample.html").read_text(encoding="utf-8")
     parsed = parse_results_html(sample)

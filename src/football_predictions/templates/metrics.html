@@ -22,7 +22,7 @@
 
 <div class="card">
   <h2>Live prediction log — how recorded predictions did</h2>
-  <p class="muted">Every Fetch + predict / predict-fixtures prediction is recorded in <code>prediction_log.csv</code> before kickoff, then settled with the actual result. Metrics below are on settled games only; “model” log-loss excludes any market blend.</p>
+  <p class="muted">Every Fetch + predict / predict-fixtures prediction is recorded in <code>prediction_log.csv</code> before kickoff, then settled with the actual result. Metrics below are on settled games only; “model” log-loss excludes any market blend. <a href="/history">See past predictions vs actual results →</a></p>
   <table>
     <tr><th>Scope</th><th>League / competition</th><th>Tier</th><th>Predicted</th><th>Settled</th><th>Accuracy</th><th>Log-loss</th><th>Log-loss (model)</th><th>RPS</th><th>BTTS log-loss</th></tr>
     {% for r in data.ledger %}

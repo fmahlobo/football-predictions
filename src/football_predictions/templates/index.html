@@ -11,10 +11,12 @@
   <form method="post" action="/jobs/fetch-predict" style="display:inline"><button type="submit">Fetch + predict (7 days from today, with odds)</button></form>
   <form method="post" action="/jobs/train" style="display:inline"><button type="submit">Train models</button></form>
   <form method="post" action="/jobs/overnight" style="display:inline"><button type="submit">Full overnight run</button></form>
+  <form method="post" action="/jobs/settle" style="display:inline"><button type="submit">Settle results</button></form>
   {% else %}
   <p class="muted">Read-only deployed snapshot — job triggers are disabled here. The local pipeline (weekly scheduled run) is the source of truth; redeploy to refresh this snapshot.</p>
   {% endif %}
   {% if visitors %}<p class="muted">Visitors (last {{ visitors.days }} days): <strong>{{ visitors.visitors }}</strong> · Pageviews: {{ visitors.pageviews }} (Vercel Web Analytics)</p>{% endif %}
+  <p><a href="/history">Past predictions vs actual results →</a></p>
   {% if log_tail %}<pre class="log">{{ log_tail | join("\n") }}</pre>{% endif %}
 </div>
 

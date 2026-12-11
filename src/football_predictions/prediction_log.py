@@ -163,7 +163,14 @@ def _guardian_index(dates: list[date], fetcher) -> tuple[dict, set[str]]:
 
 def _resolve(name: str, known: set[str]) -> str:
     canon, status, _ = canonical_team(str(name), known)
-    return canon if status in ("exact", "alias") else str(name)
+    if status in ("exact", "alias"):
+        return canon
+    # Last resort for results matching: unique token-subset match either way
+    # (e.g. ledger "AE Pafos" vs results "Pafos", ledger "Viktoria" vs "Viktoria Plzen").
+    raw_tokens = set(_norm(str(name)).split())
+    cands = [t for t in known
+             if set(_norm(t).split()) <= raw_tokens or raw_tokens <= set(_norm(t).split())]
+    return cands[0] if len(cands) == 1 else str(name)
 
 
 def backfill_results(path: Path, data_root: Path, fetcher=None, today: date | None = None) -> int:

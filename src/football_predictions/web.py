@@ -28,7 +28,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from .config import DEFAULT_LEAGUES, LEAGUES
-from .prediction_log import evaluate_ledger
+from .prediction_log import evaluate_ledger, read_ledger
 
 TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
 
@@ -300,6 +300,30 @@ def _run_fetch_predict(data_root: Path, models_dir: Path, clean_dir: Path,
     return 0
 
 
+def _run_settle(root: Path, data_root: Path, clean_dir: Path) -> int:
+    """Settle logged predictions with actual results and refresh the evaluation summary."""
+    from .download import refresh_current_season
+    from .prediction_log import backfill_results, evaluate_ledger
+
+    ledger = Path(root) / "prediction_log.csv"
+    print(f"refreshing current-season files for {len(DEFAULT_LEAGUES)} leagues...", flush=True)
+    refresh_current_season(DEFAULT_LEAGUES, Path(data_root))
+    settled = backfill_results(ledger, Path(data_root))
+    print(f"backfilled {settled} new result(s) -> {ledger}", flush=True)
+    summary = evaluate_ledger(ledger)
+    out_path = Path(clean_dir) / "prediction_evaluation.csv"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    summary.to_csv(out_path, index=False)
+    print(f"evaluation -> {out_path}", flush=True)
+    for r in summary.itertuples():
+        if r.scope == "ALL" and r.league == "ALL" and r.tier == "ALL":
+            def fmt(v):
+                return f"{v:.4f}" if pd.notna(v) else "—"
+            print(f"  ALL: predicted={r.n_predictions} settled={r.n_settled} accuracy={fmt(r.accuracy)} "
+                  f"logloss={fmt(r.logloss)} rps={fmt(r.rps)}", flush=True)
+    return 0
+
+
 def _default_runners(root: Path, clean_dir: Path, data_root: Path, models_dir: Path) -> dict:
     def fetch_predict(log_path: Path) -> int:
         return _run_fetch_predict(data_root, models_dir, clean_dir, date.today())
@@ -308,12 +332,15 @@ def _default_runners(root: Path, clean_dir: Path, data_root: Path, models_dir: P
         train_and_save_models(DEFAULT_LEAGUES, data_root, models_dir)
         return 0
 
+    def settle(log_path: Path) -> int:
+        return _run_settle(root, data_root, clean_dir)
+
     def overnight(log_path: Path) -> int:
         with open(log_path, "ab") as lf:
             return subprocess.run(["bash", str(root / "scripts" / "overnight_run.sh")],
                                   cwd=root, stdout=lf, stderr=subprocess.STDOUT).returncode
 
-    return {"fetch_predict": fetch_predict, "train": train, "overnight": overnight}
+    return {"fetch_predict": fetch_predict, "train": train, "overnight": overnight, "settle": settle}
 
 
 def _read_csv(path: Path) -> pd.DataFrame:
@@ -461,6 +488,35 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
             ledger_rows = []
         return {"pooled": pooled, "baseline": baseline, "ece": ece_rows, "ledger": ledger_rows}
 
+    def history_payload(league_filter: str = "", settled_only: bool = False, limit: int = 100) -> dict:
+        """Past predictions vs actual results from prediction_log.csv (latest first)."""
+        df = read_ledger(root / "prediction_log.csv")
+        if df.empty:
+            return {"rows": [], "total": 0, "settled": 0, "competitions": []}
+        settled_mask = df["actual_outcome"].isin(["H", "D", "A"])
+        total, settled_n = len(df), int(settled_mask.sum())
+        competitions = sorted({str(v) for v in df["competition"].dropna().unique() if str(v)})
+        if league_filter:
+            df = df[(df["league"].astype(str) == league_filter) | (df["competition"].astype(str) == league_filter)]
+            settled_mask = df["actual_outcome"].isin(["H", "D", "A"])
+        if settled_only:
+            df = df[settled_mask]
+        df = df.sort_values(["date", "time", "competition", "home"],
+                            ascending=[False, False, True, True], kind="stable")
+        limit = max(1, min(int(limit or 100), 500))
+        rows = _records(df.head(limit))
+        for r in rows:
+            is_settled = r.get("actual_outcome") in ("H", "D", "A")
+            if is_settled and r.get("actual_home_goals") is not None and r.get("actual_away_goals") is not None:
+                hg, ag = int(r["actual_home_goals"]), int(r["actual_away_goals"])
+                r["actual_score"] = f"{hg}-{ag}"
+                r["hit_1x2"] = (r.get("pred_1x2") == r["actual_outcome"]) if r.get("pred_1x2") else None
+                r["btts_actual"] = (hg > 0 and ag > 0)
+                r["top_hit"] = (r.get("top_score_1") == r["actual_score"]) if r.get("top_score_1") else None
+            else:
+                r["actual_score"], r["hit_1x2"], r["btts_actual"], r["top_hit"] = "", None, None, None
+        return {"rows": rows, "total": total, "settled": settled_n, "competitions": competitions}
+
     # ---- pages -----------------------------------------------------------
     @app.get("/", response_class=HTMLResponse)
     def dashboard(request: Request):
@@ -494,6 +550,25 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
             "analytics_enabled": analytics_on,
         })
 
+    @app.get("/history", response_class=HTMLResponse)
+    def history_page(request: Request):
+        try:
+            limit = int(request.query_params.get("limit", 100))
+        except ValueError:
+            limit = 100
+        league_filter = request.query_params.get("league", "")
+        settled_only = request.query_params.get("settled", "") in ("1", "true", "on")
+        return templates.TemplateResponse(request, "history.html", {
+            "request": request,
+            "data": history_payload(league_filter, settled_only, limit),
+            "league_filter": league_filter,
+            "settled_only": settled_only,
+            "limit": limit,
+            "jobs_enabled": jobs_enabled,
+            "analytics_enabled": analytics_on,
+            "job": manager.status(),
+        })
+
     # ---- API -------------------------------------------------------------
     @app.get("/healthz")
     @app.get("/api/health")
@@ -511,6 +586,10 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
     @app.get("/api/metrics")
     def api_metrics():
         return metrics_payload()
+
+    @app.get("/api/history")
+    def api_history(league: str = "", settled: bool = False, limit: int = 100):
+        return history_payload(league, settled, limit)
 
     @app.get("/api/visitors")
     def api_visitors():
@@ -554,15 +633,20 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
     def post_overnight():
         return JSONResponse(_start("overnight").as_dict(), status_code=202)
 
+    @app.post("/api/jobs/settle")
+    def post_settle():
+        return JSONResponse(_start("settle").as_dict(), status_code=202)
+
     # HTML form triggers (redirect back to dashboard)
-    def _form_start(request: Request, name: str):
+    def _form_start(request: Request, name: str, redirect_to: str = "/"):
         if not jobs_enabled:
             raise HTTPException(status_code=405, detail="jobs are disabled in this read-only deployment")
         try:
             manager.start(name)
-            return RedirectResponse("/", status_code=303)
+            return RedirectResponse(redirect_to, status_code=303)
         except JobBusyError as exc:
-            return RedirectResponse(f"/?error={exc}", status_code=303)
+            sep = "&" if "?" in redirect_to else "?"
+            return RedirectResponse(f"{redirect_to}{sep}error={exc}", status_code=303)
 
     @app.post("/jobs/fetch-predict")
     def form_fetch_predict(request: Request):
@@ -575,6 +659,10 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
     @app.post("/jobs/overnight")
     def form_overnight(request: Request):
         return _form_start(request, "overnight")
+
+    @app.post("/jobs/settle")
+    def form_settle(request: Request):
+        return _form_start(request, "settle", redirect_to="/history")
 
     return app
 
