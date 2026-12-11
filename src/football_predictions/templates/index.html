@@ -8,13 +8,13 @@
   {% if jobs_enabled %}
   <p class="muted">Weekly scheduled run: next {{ timer_next }} (systemd timer, Mondays 02:00). One job at a time; jobs share the automation lock with the scheduled run. “Fetch + predict” fetches modeled-league games from today — the day you press it — for the next 7 days (inclusive), then predicts them.</p>
   <p>Status: <strong>{{ job.status if job.status is defined else job }}</strong>{% if job.name %} — {{ job.name }}{% endif %}{% if job.message %} ({{ job.message }}){% endif %}</p>
-  {% if visitors %}<p class="muted">Visitors (last {{ visitors.days }} days): <strong>{{ visitors.visitors }}</strong> · Pageviews: {{ visitors.pageviews }} (Vercel Web Analytics)</p>{% endif %}
   <form method="post" action="/jobs/fetch-predict" style="display:inline"><button type="submit">Fetch + predict (7 days from today, with odds)</button></form>
   <form method="post" action="/jobs/train" style="display:inline"><button type="submit">Train models</button></form>
   <form method="post" action="/jobs/overnight" style="display:inline"><button type="submit">Full overnight run</button></form>
   {% else %}
   <p class="muted">Read-only deployed snapshot — job triggers are disabled here. The local pipeline (weekly scheduled run) is the source of truth; redeploy to refresh this snapshot.</p>
   {% endif %}
+  {% if visitors %}<p class="muted">Visitors (last {{ visitors.days }} days): <strong>{{ visitors.visitors }}</strong> · Pageviews: {{ visitors.pageviews }} (Vercel Web Analytics)</p>{% endif %}
   {% if log_tail %}<pre class="log">{{ log_tail | join("\n") }}</pre>{% endif %}
 </div>
 
