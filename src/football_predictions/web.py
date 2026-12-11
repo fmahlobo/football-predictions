@@ -557,7 +557,9 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
         except ValueError:
             limit = 100
         league_filter = request.query_params.get("league", "")
-        settled_only = request.query_params.get("settled", "") in ("1", "true", "on")
+        # Page defaults to settled (past) rows; ?settled=0 shows pending too.
+        settled_param = request.query_params.get("settled")
+        settled_only = (settled_param in ("1", "true", "on")) if settled_param is not None else True
         return templates.TemplateResponse(request, "history.html", {
             "request": request,
             "data": history_payload(league_filter, settled_only, limit),
