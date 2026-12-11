@@ -19,6 +19,7 @@ _inner_app = create_app(
     data_root=ROOT / "snapshot",
     models_dir=ROOT / "snapshot" / "models",
     jobs_enabled=False,
+    analytics_enabled=True,
 )
 
 

@@ -28,5 +28,9 @@
   <nav><a href="/">Dashboard</a><a href="/metrics">Metrics</a><a href="/api/health">Health (JSON)</a></nav>
 </header>
 {% block content %}{% endblock %}
+{% if analytics_enabled %}
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
+{% endif %}
 </body>
 </html>

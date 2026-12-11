@@ -10,9 +10,14 @@ from __future__ import annotations
 
 import contextlib
 import fcntl
+import json
+import os
 import subprocess
 import threading
+import time
 import traceback
+import urllib.parse
+import urllib.request
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -45,6 +50,72 @@ def train_and_save_models(*args, **kwargs):
     from .pipeline import train_and_save_models as _train
 
     return _train(*args, **kwargs)
+
+
+# ---- Vercel Web Analytics: visitor counter (server-side, cached) -----------
+
+_VISITOR_CACHE: dict = {"at": 0.0, "data": None, "set": False}
+_VISITOR_TTL_SECONDS = 300
+
+
+def _env_file_value(path: Path, key: str) -> str:
+    try:
+        for line in Path(path).read_text(encoding="utf-8").splitlines():
+            if line.startswith(f"{key}="):
+                return line.split("=", 1)[1].strip().strip('"').strip("'")
+    except OSError:
+        pass
+    return ""
+
+
+def _fetch_vercel_json(url: str, headers: dict) -> dict:
+    req = urllib.request.Request(url, headers=headers)
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def visitor_stats(root: Path, transport=None, days: int = 30) -> dict | None:
+    """Total visitors/pageviews (last `days`) from the Vercel Web Analytics Query API.
+
+    Token resolution: VERCEL_TOKEN env -> <root>/.env. Project/team IDs:
+    env (VERCEL_PROJECT_ID is set by Vercel itself; VERCEL_TEAM_ID set via
+    `vercel env add`) -> <root>/.vercel/project.json (local CLI link).
+    Returns None when not configured or the API call fails. Cached 5 min.
+    """
+    now_mono = time.monotonic()
+    if _VISITOR_CACHE["set"] and now_mono - _VISITOR_CACHE["at"] < _VISITOR_TTL_SECONDS:
+        return _VISITOR_CACHE["data"]
+    result = None
+    try:
+        token = (os.environ.get("VERCEL_TOKEN") or os.environ.get("VERCEL_ACCESS_TOKEN")
+                 or _env_file_value(Path(root) / ".env", "VERCEL_TOKEN"))
+        project_id = os.environ.get("VERCEL_PROJECT_ID", "")
+        team_id = os.environ.get("VERCEL_TEAM_ID", "")
+        if not project_id or not team_id:
+            try:
+                linked = json.loads((Path(root) / ".vercel" / "project.json").read_text(encoding="utf-8"))
+                project_id = project_id or str(linked.get("projectId", ""))
+                team_id = team_id or str(linked.get("orgId", ""))
+            except (OSError, ValueError):
+                pass
+        if token and project_id:
+            today = date.today()
+            params = {"projectId": project_id,
+                      "since": (today - timedelta(days=days)).isoformat(),
+                      "until": today.isoformat()}
+            if team_id:
+                params["teamId"] = team_id
+            url = ("https://api.vercel.com/v1/query/web-analytics/visits/count?"
+                   + urllib.parse.urlencode(params))
+            payload = (transport or _fetch_vercel_json)(
+                url, {"Authorization": f"Bearer {token}", "Accept": "application/json"})
+            data = payload.get("data") or {}
+            result = {"visitors": int(data.get("visitors", 0)),
+                      "pageviews": int(data.get("pageviews", 0)), "days": days}
+    except Exception:
+        result = None
+    _VISITOR_CACHE.update({"at": now_mono, "data": result, "set": True})
+    return result
 
 
 class JobBusyError(RuntimeError):
@@ -272,9 +343,11 @@ def _records(df: pd.DataFrame) -> list[dict]:
 
 def create_app(root: Path | None = None, clean_dir: Path | None = None, data_root: Path | None = None,
                models_dir: Path | None = None, runners: dict | None = None,
-               jobs_enabled: bool = True) -> FastAPI:
+               jobs_enabled: bool = True, analytics_enabled: bool | None = None) -> FastAPI:
     # jobs_enabled=False: read-only deployment (e.g. Vercel snapshot) — job
     # trigger endpoints refuse with 405 and the template hides the buttons.
+    # analytics_enabled=None auto-detects the Vercel runtime (VERCEL=1 env).
+    analytics_on = (os.environ.get("VERCEL") == "1") if analytics_enabled is None else analytics_enabled
     root = Path(root) if root else Path(__file__).resolve().parents[2]
     clean_dir = Path(clean_dir) if clean_dir else root / "clean-data"
     data_root = Path(data_root) if data_root else root / "soccer-data"
@@ -401,6 +474,8 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
             "request": request,
             "fixtures_by_league": grouped,
             "jobs_enabled": jobs_enabled,
+            "analytics_enabled": analytics_on,
+            "visitors": visitor_stats(root),
             "unmodeled_today": unmodeled_today_payload(),
             "today_str": datetime.now().date().isoformat(),
             "next_fixture_date": min(all_dates) if all_dates else "",
@@ -416,6 +491,7 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
     def metrics_page(request: Request):
         return templates.TemplateResponse(request, "metrics.html", {
             "request": request, "data": metrics_payload(), "job": manager.status(),
+            "analytics_enabled": analytics_on,
         })
 
     # ---- API -------------------------------------------------------------
@@ -435,6 +511,13 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
     @app.get("/api/metrics")
     def api_metrics():
         return metrics_payload()
+
+    @app.get("/api/visitors")
+    def api_visitors():
+        stats = visitor_stats(root)
+        if stats is None:
+            return {"configured": False}
+        return {"configured": True, **stats}
 
     @app.get("/api/jobs")
     def api_jobs():

@@ -186,6 +186,43 @@ def test_jobs_disabled_read_only_mode(tmp_path):
     assert c.post("/jobs/fetch-predict", follow_redirects=False).status_code == 405
 
 
+def test_visitor_stats_and_dashboard_display(tmp_path, monkeypatch):
+    import football_predictions.web as web_mod
+
+    _seed(tmp_path)
+    monkeypatch.setenv("VERCEL_TOKEN", "fake-token")
+    monkeypatch.setenv("VERCEL_PROJECT_ID", "prj_test")
+    monkeypatch.setenv("VERCEL_TEAM_ID", "team_test")
+    calls = []
+
+    def fake_transport(url, headers):
+        calls.append((url, headers))
+        return {"data": {"visitors": 7, "pageviews": 19}}
+
+    web_mod._VISITOR_CACHE.update({"at": 0.0, "data": None, "set": False})
+    try:
+        stats = web_mod.visitor_stats(tmp_path, transport=fake_transport)
+        assert stats == {"visitors": 7, "pageviews": 19, "days": 30}
+        assert "projectId=prj_test" in calls[0][0] and "teamId=team_test" in calls[0][0]
+        assert calls[0][1]["Authorization"] == "Bearer fake-token"
+        # Second call is served from the 5-minute cache (no extra API call).
+        assert web_mod.visitor_stats(tmp_path, transport=fake_transport) == stats
+        assert len(calls) == 1
+
+        monkeypatch.setattr(web_mod, "_fetch_vercel_json", fake_transport)
+        web_mod._VISITOR_CACHE.update({"at": 0.0, "data": None, "set": False})
+        runners = {"fetch_predict": lambda log: 0, "train": lambda log: 0, "overnight": lambda log: 0}
+        c = TestClient(create_app(root=tmp_path, runners=runners, analytics_enabled=True))
+        page = c.get("/")
+        assert page.status_code == 200
+        assert "Visitors (last 30 days): <strong>7</strong>" in page.text
+        assert "/_vercel/insights/script.js" in page.text
+        data = c.get("/api/visitors").json()
+        assert data["configured"] is True and data["visitors"] == 7 and data["pageviews"] == 19
+    finally:
+        web_mod._VISITOR_CACHE.update({"at": 0.0, "data": None, "set": False})
+
+
 def test_health(client):
     r = client.get("/healthz")
     assert r.status_code == 200 and r.json()["status"] == "ok"
