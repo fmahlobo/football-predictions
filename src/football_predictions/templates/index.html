@@ -16,7 +16,7 @@
   <p class="muted">Read-only deployed snapshot — job triggers are disabled here. The local pipeline (weekly scheduled run) is the source of truth; redeploy to refresh this snapshot.</p>
   {% endif %}
   {% if visitors %}<p class="muted">Visitors (last {{ visitors.days }} days): <strong>{{ visitors.visitors }}</strong> · Pageviews: {{ visitors.pageviews }} (Vercel Web Analytics)</p>{% endif %}
-  <p><a href="/history">Past predictions vs actual results →</a></p>
+  <p><a href="/history">Past predictions vs actual results →</a> · <a href="/multibets">Multibet suggestions →</a></p>
   <form method="get" action="/" style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
     <span class="muted">Filter fixtures by bet type:</span>
     <select name="market">

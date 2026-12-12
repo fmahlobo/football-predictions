@@ -293,6 +293,18 @@ def test_dashboard_shows_ft_score_for_settled_fixture(tmp_path):
     assert page.status_code == 200 and "(FT 2-1)" in page.text
 
 
+def test_multibets_page_and_api(client):
+    data = client.get("/api/multibets?profile=balanced&legs=2&hybrid=false").json()
+    assert data["suggestions"], "expected at least one 2-leg combination from seeded fixtures"
+    top = data["suggestions"][0]
+    assert top["n_legs"] == 2
+    assert top["combined_prob"] == pytest.approx(0.58 * 0.58, rel=1e-3)  # Arsenal 1X2 x Man City BTTS Yes
+    fixtures = {(leg["home"], leg["away"]) for leg in top["legs"]}
+    assert len(fixtures) == 2
+    page = client.get("/multibets?profile=balanced&legs=2&hybrid=false")
+    assert page.status_code == 200 and "Multibet suggestions" in page.text and "Arsenal" in page.text
+
+
 def test_health(client):
     r = client.get("/healthz")
     assert r.status_code == 200 and r.json()["status"] == "ok"

@@ -28,6 +28,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from .config import DEFAULT_LEAGUES, LEAGUES
+from .multibets import build_multibets
 from .prediction_log import evaluate_ledger, read_ledger
 
 TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
@@ -671,6 +672,35 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
                 "market": market, "outcome": outcome, "source": source,
                 "archive_available": archive_available, "market_stats": market_stats}
 
+    def upcoming_rows(include_hybrid: bool = True) -> list[dict]:
+        """Unfinished upcoming prediction rows (modeled + optionally hybrid) for multibets."""
+        actuals = _ledger_actuals()
+        rows: list[dict] = []
+        df = _read_csv(clean_dir / "fixture_predictions.csv")
+        if not df.empty and "date" in df.columns:
+            df = df[df["date"].astype(str).str.slice(0, 10) >= date.today().isoformat()].copy()
+            df["competition"] = df["league"].map(lambda c: LEAGUES.get(str(c), str(c)))
+            df["tier"] = "modeled"
+            df["source"] = "model"
+            df["actual_score"] = [actuals.get((str(d)[:10], str(h), str(a)), ("", ""))[0]
+                                  for d, h, a in zip(df["date"].astype(str), df["home"].astype(str), df["away"].astype(str))]
+            rows.extend(_records(df))
+        if include_hybrid:
+            hdf = _read_csv(data_root / "today_unmodeled.csv")
+            if not hdf.empty and "date" in hdf.columns:
+                hdf = hdf[hdf["date"].astype(str).str.slice(0, 10) == date.today().isoformat()].copy()
+                if "source" not in hdf.columns:
+                    hdf["source"] = "hybrid"
+                scores = []
+                for r in hdf.itertuples():
+                    _d = str(getattr(r, "date", ""))[:10]
+                    _hc = str(getattr(r, "home_canonical", "") or r.home)
+                    _ac = str(getattr(r, "away_canonical", "") or r.away)
+                    scores.append(actuals.get((_d, _hc, _ac), actuals.get((_d, str(r.home), str(r.away)), ("", "")))[0])
+                hdf["actual_score"] = scores
+                rows.extend(_records(hdf))
+        return rows
+
     # ---- pages -----------------------------------------------------------
     @app.get("/", response_class=HTMLResponse)
     def dashboard(request: Request):
@@ -759,6 +789,25 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
     def api_history(league: str = "", settled: bool = False, limit: int = 100,
                     market: str = "all", outcome: str = "all", source: str = "live"):
         return history_payload(league, settled, limit, market, outcome, source)
+
+    @app.get("/multibets", response_class=HTMLResponse)
+    def multibets_page(request: Request):
+        profile = request.query_params.get("profile", "balanced")
+        try:
+            n_legs = int(request.query_params.get("legs", 4))
+        except ValueError:
+            n_legs = 4
+        include_hybrid = request.query_params.get("hybrid", "1") not in ("0", "false", "off")
+        result = build_multibets(upcoming_rows(include_hybrid), profile=profile, n_legs=n_legs)
+        return templates.TemplateResponse(request, "multibets.html", {
+            "request": request, "data": result,
+            "profile": profile, "legs": n_legs, "include_hybrid": include_hybrid,
+            "analytics_enabled": analytics_on,
+        })
+
+    @app.get("/api/multibets")
+    def api_multibets(profile: str = "balanced", legs: int = 4, hybrid: bool = True):
+        return build_multibets(upcoming_rows(hybrid), profile=profile, n_legs=legs)
 
     @app.get("/api/visitors")
     def api_visitors():
