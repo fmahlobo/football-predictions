@@ -54,7 +54,7 @@ def _seed(root: Path) -> None:
         {"date": past, "time": "15:00", "league": "E0", "competition": "Premier League",
          "home": "Arsenal", "away": "Chelsea", "source": "model", "tier": "modeled",
          "pH": 0.6, "pD": 0.25, "pA": 0.15, "model_pH": 0.6, "model_pD": 0.25, "model_pA": 0.15,
-         "pred_1x2": "H", "conf_1x2": 0.6, "p_btts": 0.5,
+         "pred_1x2": "H", "conf_1x2": 0.6, "p_btts": 0.5, "exp_total_goals": 3.0,
          "actual_home_goals": 2, "actual_away_goals": 1, "actual_outcome": "H"},
     ]).to_csv(root / "prediction_log.csv", index=False)
     pd.DataFrame([
@@ -234,6 +234,19 @@ def test_history_page_and_api(client):
     data = client.get("/api/history?settled=true").json()
     assert data["settled"] == 1 and data["total"] == 1
     assert data["rows"][0]["actual_score"] == "2-1" and data["rows"][0]["hit_1x2"] is True
+    # Bet-type filters: seed row predicted H (hit), BTTS No at p=0.5 (actual Yes -> miss),
+    # expected 3.0 goals Over 2.5 (actual 3 -> hit).
+    btts = client.get("/api/history?market=btts&outcome=no&settled=true").json()
+    assert btts["market_stats"]["measurable"] == 1 and btts["market_stats"]["hits"] == 0
+    assert btts["rows"][0]["result_hit"] is False
+    totals = client.get("/api/history?market=totals&outcome=over2.5&settled=true").json()
+    assert totals["market_stats"]["hits"] == 1 and totals["rows"][0]["result_hit"] is True
+    assert client.get("/api/history?market=1x2&outcome=D&settled=true").json()["rows"] == []
+    btts_page = client.get("/history?market=btts&outcome=no")
+    assert "0/1 hits" in btts_page.text and "✗ Miss" in btts_page.text
+    # Dashboard upcoming-fixtures filter by predicted outcome.
+    assert "Arsenal" in client.get("/?market=1x2&outcome=H").text
+    assert "Arsenal" not in client.get("/?market=1x2&outcome=A").text
 
 
 def test_settle_job_trigger(tmp_path):

@@ -343,6 +343,55 @@ def _default_runners(root: Path, clean_dir: Path, data_root: Path, models_dir: P
     return {"fetch_predict": fetch_predict, "train": train, "overnight": overnight, "settle": settle}
 
 
+def _resolve_market(market: str | None, outcome: str | None) -> tuple[str, str, float | None]:
+    """Normalise (market, outcome) filter params; infer market from a specific outcome.
+
+    Markets: all | 1x2 | btts | totals. Outcomes: all | H/D/A (1x2) |
+    yes/no (BTTS predicted) | over<line>/under<line> (expected total goals).
+    Returns (market, outcome, totals_threshold_or_None).
+    """
+    market = (market or "all").strip().lower()
+    outcome = (outcome or "all").strip().lower()
+    if market == "all" and outcome not in ("", "all"):
+        if outcome in ("h", "d", "a"):
+            market = "1x2"
+        elif outcome in ("yes", "no"):
+            market = "btts"
+        elif outcome.startswith(("over", "under")):
+            market = "totals"
+    thr = None
+    if market == "totals":
+        thr = 2.5
+        if outcome.startswith(("over", "under")):
+            try:
+                thr = float(outcome[4:] if outcome.startswith("over") else outcome[5:])
+            except ValueError:
+                outcome = "all"
+    if market not in ("all", "1x2", "btts", "totals"):
+        market = "all"
+    return market, outcome, thr
+
+
+def _market_outcome_mask(df: pd.DataFrame, market: str, outcome: str, thr: float | None) -> pd.Series:
+    """Rows whose *prediction* matches the requested market outcome."""
+    all_true = pd.Series(True, index=df.index)
+    if market == "1x2" and outcome in ("h", "d", "a"):
+        if "pred_1x2" not in df.columns:
+            return pd.Series(False, index=df.index)
+        return df["pred_1x2"].astype(str).str.upper() == outcome.upper()
+    if market == "btts" and outcome in ("yes", "no"):
+        if "p_btts" not in df.columns:
+            return pd.Series(False, index=df.index)
+        p = pd.to_numeric(df["p_btts"], errors="coerce")
+        return (p > 0.5) if outcome == "yes" else (p <= 0.5)
+    if market == "totals" and outcome.startswith(("over", "under")) and thr is not None:
+        if "exp_total_goals" not in df.columns:
+            return pd.Series(False, index=df.index)
+        exp = pd.to_numeric(df["exp_total_goals"], errors="coerce")
+        return (exp > thr) if outcome.startswith("over") else (exp <= thr)
+    return all_true
+
+
 def _read_csv(path: Path) -> pd.DataFrame:
     if not path.exists() or path.stat().st_size == 0:
         return pd.DataFrame()
@@ -392,11 +441,16 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
     _chip_cache: dict = {}
 
     # ---- service helpers -------------------------------------------------
-    def fixtures_payload() -> dict:
+    def fixtures_payload(market: str = "all", outcome: str = "all") -> dict:
         df = _read_csv(clean_dir / "fixture_predictions.csv")
         if df.empty:
             return {}
         df = df.copy()
+        _mkt, _out, _thr = _resolve_market(market, outcome)
+        if _mkt != "all":
+            df = df[_market_outcome_mask(df, _mkt, _out, _thr)]
+            if df.empty:
+                return {}
         if "date" in df.columns:
             # Dashboard is "from today onward": hide stale rows from an earlier
             # press instead of showing yesterday's games as if current.
@@ -488,11 +542,20 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
             ledger_rows = []
         return {"pooled": pooled, "baseline": baseline, "ece": ece_rows, "ledger": ledger_rows}
 
-    def history_payload(league_filter: str = "", settled_only: bool = False, limit: int = 100) -> dict:
-        """Past predictions vs actual results from prediction_log.csv (latest first)."""
+    def history_payload(league_filter: str = "", settled_only: bool = False, limit: int = 100,
+                        market: str = "all", outcome: str = "all") -> dict:
+        """Past predictions vs actual results from prediction_log.csv (latest first).
+
+        Market/outcome filters select by *predicted* outcome per bet type
+        (1X2 pick, BTTS yes/no, expected-total over/under a line); the
+        returned market_stats summarise hit rate for the selected market.
+        """
+        market, outcome, thr = _resolve_market(market, outcome)
         df = read_ledger(root / "prediction_log.csv")
         if df.empty:
-            return {"rows": [], "total": 0, "settled": 0, "competitions": []}
+            return {"rows": [], "total": 0, "settled": 0, "competitions": [],
+                    "market": market, "outcome": outcome,
+                    "market_stats": {"market": market, "measurable": 0, "hits": 0, "hit_rate": None}}
         settled_mask = df["actual_outcome"].isin(["H", "D", "A"])
         total, settled_n = len(df), int(settled_mask.sum())
         competitions = sorted({str(v) for v in df["competition"].dropna().unique() if str(v)})
@@ -501,10 +564,29 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
             settled_mask = df["actual_outcome"].isin(["H", "D", "A"])
         if settled_only:
             df = df[settled_mask]
+            settled_mask = df["actual_outcome"].isin(["H", "D", "A"])
+        if market != "all":
+            df = df[_market_outcome_mask(df, market, outcome, thr)]
+            settled_mask = df["actual_outcome"].isin(["H", "D", "A"])
         df = df.sort_values(["date", "time", "competition", "home"],
                             ascending=[False, False, True, True], kind="stable")
         limit = max(1, min(int(limit or 100), 500))
         rows = _records(df.head(limit))
+
+        def _result_hit(r) -> bool | None:
+            if r.get("actual_outcome") not in ("H", "D", "A"):
+                return None
+            if market == "btts":
+                return ((r["p_btts"] > 0.5) == r["btts_actual"]) if r.get("p_btts") is not None and r.get("btts_actual") is not None else None
+            if market == "totals":
+                if r.get("exp_total_goals") is None or r.get("actual_home_goals") is None:
+                    return None
+                return ((float(r["exp_total_goals"]) > thr) == ((int(r["actual_home_goals"]) + int(r["actual_away_goals"])) > thr))
+            pred = r.get("pred_1x2")
+            if pred is None or (isinstance(pred, float) and pd.isna(pred)) or str(pred).strip() == "":
+                return None
+            return pred == r["actual_outcome"]
+
         for r in rows:
             is_settled = r.get("actual_outcome") in ("H", "D", "A")
             if is_settled and r.get("actual_home_goals") is not None and r.get("actual_away_goals") is not None:
@@ -515,7 +597,32 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
                 r["top_hit"] = (r.get("top_score_1") == r["actual_score"]) if r.get("top_score_1") else None
             else:
                 r["actual_score"], r["hit_1x2"], r["btts_actual"], r["top_hit"] = "", None, None, None
-        return {"rows": rows, "total": total, "settled": settled_n, "competitions": competitions}
+            r["result_hit"] = _result_hit(r)
+        # Stats cover the whole filtered set, not just the displayed page:
+        # recompute hits over all filtered settled rows cheaply from df.
+        hits = 0
+        meas_total = 0
+        settled_mask = df["actual_outcome"].isin(["H", "D", "A"])  # refresh after sort (index order)
+        for _, r in df[settled_mask].iterrows():
+            rec = {k: r.get(k) for k in ("actual_outcome", "pred_1x2", "p_btts", "exp_total_goals",
+                                         "actual_home_goals", "actual_away_goals")}
+            if pd.notna(rec["actual_home_goals"]) and pd.notna(rec["actual_away_goals"]):
+                rec["btts_actual"] = int(rec["actual_home_goals"]) > 0 and int(rec["actual_away_goals"]) > 0
+            else:
+                rec["btts_actual"] = None
+            # pandas NA in numeric cols -> treat as missing for hit purposes
+            for kk in ("p_btts", "exp_total_goals"):
+                if rec.get(kk) is None or (isinstance(rec.get(kk), float) and pd.isna(rec[kk])):
+                    rec[kk] = None
+            hit = _result_hit(rec)
+            if hit is not None:
+                meas_total += 1
+                hits += int(hit)
+        market_stats = {"market": market, "outcome": outcome, "threshold": thr,
+                        "measurable": meas_total, "hits": hits,
+                        "hit_rate": (hits / meas_total) if meas_total else None}
+        return {"rows": rows, "total": total, "settled": settled_n, "competitions": competitions,
+                "market": market, "outcome": outcome, "market_stats": market_stats}
 
     # ---- pages -----------------------------------------------------------
     @app.get("/", response_class=HTMLResponse)
@@ -524,11 +631,15 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
             tail = manager.log_tail(n=30)
         except KeyError:
             tail = []
-        grouped = fixtures_payload()
+        market_filter = request.query_params.get("market", "all")
+        outcome_filter = request.query_params.get("outcome", "all")
+        grouped = fixtures_payload(market_filter, outcome_filter)
         all_dates = [str(r["date"])[:10] for rows in grouped.values() for r in rows if r.get("date")]
         return templates.TemplateResponse(request, "index.html", {
             "request": request,
             "fixtures_by_league": grouped,
+            "market_filter": market_filter,
+            "outcome_filter": outcome_filter,
             "jobs_enabled": jobs_enabled,
             "analytics_enabled": analytics_on,
             "visitors": visitor_stats(root),
@@ -560,9 +671,13 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
         # Page defaults to settled (past) rows; ?settled=0 shows pending too.
         settled_param = request.query_params.get("settled")
         settled_only = (settled_param in ("1", "true", "on")) if settled_param is not None else True
+        market_filter = request.query_params.get("market", "all")
+        outcome_filter = request.query_params.get("outcome", "all")
         return templates.TemplateResponse(request, "history.html", {
             "request": request,
-            "data": history_payload(league_filter, settled_only, limit),
+            "data": history_payload(league_filter, settled_only, limit, market_filter, outcome_filter),
+            "market_filter": market_filter,
+            "outcome_filter": outcome_filter,
             "league_filter": league_filter,
             "settled_only": settled_only,
             "limit": limit,
@@ -578,8 +693,8 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
         return {"status": "ok", "job": manager.status()}
 
     @app.get("/api/fixtures")
-    def api_fixtures():
-        grouped = fixtures_payload()
+    def api_fixtures(market: str = "all", outcome: str = "all"):
+        grouped = fixtures_payload(market, outcome)
         unmodeled = unmodeled_today_payload()
         return {"leagues": grouped, "count": sum(len(v) for v in grouped.values()),
                 "unmodeled_today": unmodeled,
@@ -590,8 +705,9 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
         return metrics_payload()
 
     @app.get("/api/history")
-    def api_history(league: str = "", settled: bool = False, limit: int = 100):
-        return history_payload(league, settled, limit)
+    def api_history(league: str = "", settled: bool = False, limit: int = 100,
+                    market: str = "all", outcome: str = "all"):
+        return history_payload(league, settled, limit, market, outcome)
 
     @app.get("/api/visitors")
     def api_visitors():

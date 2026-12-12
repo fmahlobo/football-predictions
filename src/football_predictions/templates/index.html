@@ -17,6 +17,30 @@
   {% endif %}
   {% if visitors %}<p class="muted">Visitors (last {{ visitors.days }} days): <strong>{{ visitors.visitors }}</strong> · Pageviews: {{ visitors.pageviews }} (Vercel Web Analytics)</p>{% endif %}
   <p><a href="/history">Past predictions vs actual results →</a></p>
+  <form method="get" action="/" style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
+    <span class="muted">Filter fixtures by bet type:</span>
+    <select name="market">
+      <option value="all" {% if market_filter == "all" %}selected{% endif %}>All bet types</option>
+      <option value="1x2" {% if market_filter == "1x2" %}selected{% endif %}>1X2</option>
+      <option value="btts" {% if market_filter == "btts" %}selected{% endif %}>BTTS</option>
+      <option value="totals" {% if market_filter == "totals" %}selected{% endif %}>Total goals</option>
+    </select>
+    <select name="outcome">
+      <option value="all" {% if outcome_filter == "all" %}selected{% endif %}>Any outcome</option>
+      <option value="H" {% if outcome_filter == "H" %}selected{% endif %}>1X2: Home</option>
+      <option value="D" {% if outcome_filter == "D" %}selected{% endif %}>1X2: Draw</option>
+      <option value="A" {% if outcome_filter == "A" %}selected{% endif %}>1X2: Away</option>
+      <option value="yes" {% if outcome_filter == "yes" %}selected{% endif %}>BTTS: Yes</option>
+      <option value="no" {% if outcome_filter == "no" %}selected{% endif %}>BTTS: No</option>
+      <option value="over1.5" {% if outcome_filter == "over1.5" %}selected{% endif %}>Over 1.5 goals</option>
+      <option value="under1.5" {% if outcome_filter == "under1.5" %}selected{% endif %}>Under 1.5 goals</option>
+      <option value="over2.5" {% if outcome_filter == "over2.5" %}selected{% endif %}>Over 2.5 goals</option>
+      <option value="under2.5" {% if outcome_filter == "under2.5" %}selected{% endif %}>Under 2.5 goals</option>
+      <option value="over3.5" {% if outcome_filter == "over3.5" %}selected{% endif %}>Over 3.5 goals</option>
+      <option value="under3.5" {% if outcome_filter == "under3.5" %}selected{% endif %}>Under 3.5 goals</option>
+    </select>
+    <button type="submit">Filter</button>
+  </form>
   {% if log_tail %}<pre class="log">{{ log_tail | join("\n") }}</pre>{% endif %}
 </div>
 

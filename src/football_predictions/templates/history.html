@@ -8,12 +8,35 @@
       <option value="">All competitions</option>
       {% for c in data.competitions %}<option value="{{ c }}" {% if c == league_filter %}selected{% endif %}>{{ c }}</option>{% endfor %}
     </select>
+    <select name="market">
+      <option value="all" {% if market_filter == "all" %}selected{% endif %}>All bet types</option>
+      <option value="1x2" {% if market_filter == "1x2" %}selected{% endif %}>1X2</option>
+      <option value="btts" {% if market_filter == "btts" %}selected{% endif %}>BTTS</option>
+      <option value="totals" {% if market_filter == "totals" %}selected{% endif %}>Total goals</option>
+    </select>
+    <select name="outcome">
+      <option value="all" {% if outcome_filter == "all" %}selected{% endif %}>Any outcome</option>
+      <option value="H" {% if outcome_filter == "H" %}selected{% endif %}>1X2: Home</option>
+      <option value="D" {% if outcome_filter == "D" %}selected{% endif %}>1X2: Draw</option>
+      <option value="A" {% if outcome_filter == "A" %}selected{% endif %}>1X2: Away</option>
+      <option value="yes" {% if outcome_filter == "yes" %}selected{% endif %}>BTTS: Yes</option>
+      <option value="no" {% if outcome_filter == "no" %}selected{% endif %}>BTTS: No</option>
+      <option value="over1.5" {% if outcome_filter == "over1.5" %}selected{% endif %}>Over 1.5 goals</option>
+      <option value="under1.5" {% if outcome_filter == "under1.5" %}selected{% endif %}>Under 1.5 goals</option>
+      <option value="over2.5" {% if outcome_filter == "over2.5" %}selected{% endif %}>Over 2.5 goals</option>
+      <option value="under2.5" {% if outcome_filter == "under2.5" %}selected{% endif %}>Under 2.5 goals</option>
+      <option value="over3.5" {% if outcome_filter == "over3.5" %}selected{% endif %}>Over 3.5 goals</option>
+      <option value="under3.5" {% if outcome_filter == "under3.5" %}selected{% endif %}>Under 3.5 goals</option>
+    </select>
     <label><input type="checkbox" name="settled" value="1" {% if settled_only %}checked{% endif %}> Settled only</label>
     <select name="limit">
       {% for n in [50, 100, 200, 500] %}<option value="{{ n }}" {% if n == limit %}selected{% endif %}>Latest {{ n }}</option>{% endfor %}
     </select>
     <button type="submit">Filter</button>
   </form>
+  {% if data.market_stats and data.market_stats.measurable %}
+  <p class="muted">Selected market <strong>{{ data.market_stats.market | upper }}</strong>{% if data.market_stats.outcome and data.market_stats.outcome != "all" %} / {{ data.market_stats.outcome }}{% endif %}: {{ data.market_stats.hits }}/{{ data.market_stats.measurable }} hits ({{ (data.market_stats.hit_rate * 100) | round(1) }}%)</p>
+  {% endif %}
   {% if jobs_enabled %}
   <form method="post" action="/jobs/settle" style="display:inline"><button type="submit">Settle results (refresh scores)</button></form>
   <span class="muted">Status: <strong>{{ job.status if job.status is defined else job }}</strong>{% if job.name %} — {{ job.name }}{% endif %}</span>
@@ -30,9 +53,9 @@
       <td>{{ r.date }} {{ r.time if r.time else "" }}</td>
       <td>{{ r.competition }} ({{ r.league }})</td>
       <td>{{ r.home }} v {{ r.away }}</td>
-      <td>{% if r.pH is not none %}{{ r.pred_1x2 }} — H {{ (r.pH * 100) | round(0) | int }}% · D {{ (r.pD * 100) | round(0) | int }}% · A {{ (r.pA * 100) | round(0) | int }}%{% else %}— no prediction{% endif %}</td>
+      <td>{% if r.pH is not none %}{{ r.pred_1x2 }} — H {{ (r.pH * 100) | round(0) | int }}% · D {{ (r.pD * 100) | round(0) | int }}% · A {{ (r.pA * 100) | round(0) | int }}%{% if r.exp_total_goals is not none %} · Exp goals {{ r.exp_total_goals | round(1) }}{% endif %}{% else %}— no prediction{% endif %}</td>
       <td>{% if r.actual_score %}{{ r.actual_score }} ({{ r.actual_outcome }}){% else %}pending{% endif %}</td>
-      <td>{% if r.hit_1x2 is none %}—{% elif r.hit_1x2 %}✓ Hit{% else %}✗ Miss{% endif %}</td>
+      <td>{% if r.result_hit is none %}—{% elif r.result_hit %}✓ Hit{% else %}✗ Miss{% endif %}</td>
       <td>{% if r.p_btts is not none %}{{ (r.p_btts * 100) | round(0) | int }}%{% if r.btts_actual is not none %} → {{ "Yes" if r.btts_actual else "No" }}{% endif %}{% else %}—{% endif %}</td>
       <td>{% if r.top_score_1 %}{{ r.top_score_1 }}{% if r.top_hit is not none %} {{ "✓" if r.top_hit else "✗" }}{% endif %}{% else %}—{% endif %}</td>
       <td>{{ r.tier }} / {{ r.source }}</td>
