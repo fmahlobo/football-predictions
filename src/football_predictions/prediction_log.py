@@ -122,6 +122,57 @@ def append_predictions(rows: pd.DataFrame, path: Path, now: datetime | None = No
     return len(new_rows), skipped
 
 
+def build_backtest_history(clean_dir: Path, out_path: Path | None = None) -> int:
+    """Slim the walk-forward backtest predictions down to ledger format.
+
+    Reads <clean_dir>/predictions.csv (one row per out-of-sample match with
+    actuals) and writes LEDGER_COLUMNS rows (source/tier='backtest') to
+    <clean_dir>/backtest_history.csv so /history can show the model's full
+    prediction history alongside the live ledger. Returns row count.
+    """
+    clean_dir = Path(clean_dir)
+    src = clean_dir / "predictions.csv"
+    if not src.exists():
+        raise FileNotFoundError(f"backtest predictions not found: {src} (run a backtest first)")
+    df = pd.read_csv(src, low_memory=False)
+    for required in ("date", "league", "homeTeam", "awayTeam", "pH", "pD", "pA"):
+        if required not in df.columns:
+            raise ValueError(f"predictions.csv missing required column {required!r}")
+    def col(name, default=np.nan):
+        return df[name] if name in df.columns else default
+    probs = df[["pH", "pD", "pA"]].apply(pd.to_numeric, errors="coerce")
+    pred_1x2 = col("pred_1x2")
+    if not isinstance(pred_1x2, pd.Series):
+        pred_1x2 = pd.Series(np.array(["H", "D", "A"])[probs.to_numpy().argmax(axis=1)], index=df.index)
+    out = pd.DataFrame({
+        "date": pd.to_datetime(df["date"]).dt.strftime("%Y-%m-%d"),
+        "time": col("time", ""),
+        "league": df["league"],
+        "competition": col("leagueName", df["league"]),
+        "home": df["homeTeam"], "away": df["awayTeam"],
+        "source": "backtest", "tier": "backtest", "model_kind": "walk_forward",
+        "trained_through": "", "prediction_made_at": "",
+        "pH": probs["pH"], "pD": probs["pD"], "pA": probs["pA"],
+        "model_pH": col("pH_pois", probs["pH"]), "model_pD": col("pD_pois", probs["pD"]),
+        "model_pA": col("pA_pois", probs["pA"]),
+        "market_pH": col("mkt_pH"), "market_pD": col("mkt_pD"), "market_pA": col("mkt_pA"),
+        "pred_1x2": pred_1x2,
+        "conf_1x2": col("conf_1x2", probs.max(axis=1)),
+        "p_btts": col("p_btts"),
+        "top_score_1": col("top_score_1", ""),
+        "exp_total_goals": col("exp_total_goals", col("tg_poisson")),
+        "lambda_home": col("exp_goals_home"), "lambda_away": col("exp_goals_away"),
+        "odds_median_h": np.nan, "odds_median_d": np.nan, "odds_median_a": np.nan,
+        "actual_home_goals": pd.to_numeric(col("fullTimeHomeGoals"), errors="coerce").astype("Int64"),
+        "actual_away_goals": pd.to_numeric(col("fullTimeAwayGoals"), errors="coerce").astype("Int64"),
+        "actual_outcome": col("fullTimeResult"),
+    })
+    out_path = Path(out_path) if out_path else clean_dir / "backtest_history.csv"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out.to_csv(out_path, index=False)
+    return len(out)
+
+
 def _outcome(hg: int, ag: int) -> str:
     return "H" if hg > ag else ("A" if ag > hg else "D")
 

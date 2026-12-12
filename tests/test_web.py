@@ -224,7 +224,7 @@ def test_visitor_stats_and_dashboard_display(tmp_path, monkeypatch):
         web_mod._VISITOR_CACHE.update({"at": 0.0, "data": None, "set": False})
 
 
-def test_history_page_and_api(client):
+def test_history_page_and_api(client, tmp_path):
     page = client.get("/history")
     assert page.status_code == 200
     assert "Past predictions vs actual results" in page.text
@@ -247,6 +247,19 @@ def test_history_page_and_api(client):
     # Dashboard upcoming-fixtures filter by predicted outcome.
     assert "Arsenal" in client.get("/?market=1x2&outcome=H").text
     assert "Arsenal" not in client.get("/?market=1x2&outcome=A").text
+    # Backtest archive source (built from a minimal predictions.csv in clean-data).
+    from football_predictions.prediction_log import build_backtest_history
+
+    clean = tmp_path / "clean-data"
+    (clean / "predictions.csv").write_text(
+        "date,league,leagueName,homeTeam,awayTeam,time,pH,pD,pA,fullTimeHomeGoals,fullTimeAwayGoals,fullTimeResult,pred_1x2,p_btts,exp_total_goals\n"
+        "2021-01-01,E0,Premier League,OldHome,OldAway,15:00,0.6,0.25,0.15,2,1,H,H,0.55,3.1\n",
+        encoding="utf-8")
+    assert build_backtest_history(clean) == 1
+    back = client.get("/api/history?source=backtest").json()
+    assert back["total"] == 1 and back["rows"][0]["home"] == "OldHome" and back["rows"][0]["source"] == "backtest"
+    live = client.get("/api/history?source=live").json()
+    assert live["total"] == 1 and live["rows"][0]["home"] == "Arsenal"
 
 
 def test_settle_job_trigger(tmp_path):

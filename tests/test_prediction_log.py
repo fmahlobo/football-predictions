@@ -26,6 +26,24 @@ def test_league_one_is_modeled_e2():
     assert GUARDIAN_LEAGUES["league one"] == "E2"
 
 
+def test_build_backtest_history(tmp_path):
+    from football_predictions.prediction_log import build_backtest_history, read_ledger
+
+    clean = tmp_path / "clean-data"
+    clean.mkdir()
+    (clean / "predictions.csv").write_text(
+        "date,league,leagueName,homeTeam,awayTeam,time,pH,pD,pA,pH_pois,fullTimeHomeGoals,fullTimeAwayGoals,fullTimeResult,pred_1x2,conf_1x2,p_btts,top_score_1,exp_total_goals\n"
+        "2021-01-01,E0,Premier League,Arsenal,Chelsea,15:00,0.6,0.25,0.15,0.55,2,1,H,H,0.6,0.55,2-1,3.1\n"
+        "2021-01-02,E0,Premier League,Liverpool,Man City,15:00,0.4,0.3,0.3,0.35,0,0,D,H,0.4,0.45,1-1,2.4\n",
+        encoding="utf-8")
+    n = build_backtest_history(clean)
+    assert n == 2
+    arch = read_ledger(clean / "backtest_history.csv")
+    assert list(arch["source"]) == ["backtest", "backtest"]
+    assert list(arch["actual_outcome"]) == ["H", "D"]
+    assert arch.loc[0, "home"] == "Arsenal" and arch.loc[0, "p_btts"] == pytest.approx(0.55)
+
+
 def test_refresh_current_season_forces_current(tmp_path, monkeypatch):
     import football_predictions.download as dl
 

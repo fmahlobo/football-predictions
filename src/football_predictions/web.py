@@ -543,18 +543,32 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
         return {"pooled": pooled, "baseline": baseline, "ece": ece_rows, "ledger": ledger_rows}
 
     def history_payload(league_filter: str = "", settled_only: bool = False, limit: int = 100,
-                        market: str = "all", outcome: str = "all") -> dict:
-        """Past predictions vs actual results from prediction_log.csv (latest first).
+                        market: str = "all", outcome: str = "all", source: str = "live") -> dict:
+        """Past predictions vs actual results (latest first).
 
+        Sources: 'live' = prediction_log.csv (pre-kickoff records),
+        'backtest' = walk-forward archive (clean_dir/backtest_history.csv,
+        built by scripts/build_backtest_history.py), 'all' = both merged.
         Market/outcome filters select by *predicted* outcome per bet type
         (1X2 pick, BTTS yes/no, expected-total over/under a line); the
         returned market_stats summarise hit rate for the selected market.
         """
         market, outcome, thr = _resolve_market(market, outcome)
-        df = read_ledger(root / "prediction_log.csv")
+        source = (source or "live").strip().lower()
+        if source not in ("live", "backtest", "all"):
+            source = "live"
+        frames = []
+        if source in ("live", "all"):
+            frames.append(read_ledger(root / "prediction_log.csv"))
+        archive_path = clean_dir / "backtest_history.csv"
+        archive_available = archive_path.exists()
+        if source in ("backtest", "all") and archive_available:
+            frames.append(read_ledger(archive_path))
+        df = pd.concat(frames, ignore_index=True) if frames else read_ledger(root / "prediction_log.csv")
         if df.empty:
             return {"rows": [], "total": 0, "settled": 0, "competitions": [],
-                    "market": market, "outcome": outcome,
+                    "market": market, "outcome": outcome, "source": source,
+                    "archive_available": archive_available,
                     "market_stats": {"market": market, "measurable": 0, "hits": 0, "hit_rate": None}}
         settled_mask = df["actual_outcome"].isin(["H", "D", "A"])
         total, settled_n = len(df), int(settled_mask.sum())
@@ -622,7 +636,8 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
                         "measurable": meas_total, "hits": hits,
                         "hit_rate": (hits / meas_total) if meas_total else None}
         return {"rows": rows, "total": total, "settled": settled_n, "competitions": competitions,
-                "market": market, "outcome": outcome, "market_stats": market_stats}
+                "market": market, "outcome": outcome, "source": source,
+                "archive_available": archive_available, "market_stats": market_stats}
 
     # ---- pages -----------------------------------------------------------
     @app.get("/", response_class=HTMLResponse)
@@ -664,20 +679,24 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
     @app.get("/history", response_class=HTMLResponse)
     def history_page(request: Request):
         try:
-            limit = int(request.query_params.get("limit", 100))
+            limit = int(request.query_params.get("limit", 200))
         except ValueError:
-            limit = 100
+            limit = 200
         league_filter = request.query_params.get("league", "")
-        # Page defaults to settled (past) rows; ?settled=0 shows pending too.
+        # Page defaults to ALL live predictions (settled + pending, latest
+        # first); ?settled=1 restricts to settled past results only.
         settled_param = request.query_params.get("settled")
-        settled_only = (settled_param in ("1", "true", "on")) if settled_param is not None else True
+        settled_only = (settled_param in ("1", "true", "on")) if settled_param is not None else False
         market_filter = request.query_params.get("market", "all")
         outcome_filter = request.query_params.get("outcome", "all")
+        source_filter = request.query_params.get("source", "live")
         return templates.TemplateResponse(request, "history.html", {
             "request": request,
-            "data": history_payload(league_filter, settled_only, limit, market_filter, outcome_filter),
+            "data": history_payload(league_filter, settled_only, limit, market_filter, outcome_filter,
+                                    source_filter),
             "market_filter": market_filter,
             "outcome_filter": outcome_filter,
+            "source_filter": source_filter,
             "league_filter": league_filter,
             "settled_only": settled_only,
             "limit": limit,
@@ -706,8 +725,8 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
 
     @app.get("/api/history")
     def api_history(league: str = "", settled: bool = False, limit: int = 100,
-                    market: str = "all", outcome: str = "all"):
-        return history_payload(league, settled, limit, market, outcome)
+                    market: str = "all", outcome: str = "all", source: str = "live"):
+        return history_payload(league, settled, limit, market, outcome, source)
 
     @app.get("/api/visitors")
     def api_visitors():
