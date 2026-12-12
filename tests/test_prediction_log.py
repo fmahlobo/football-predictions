@@ -172,6 +172,15 @@ def _write_league_file(root: Path, code: str, teams: list[str]):
     (div_dir / "2627.csv").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def test_canonical_bristol_rovers_not_bristol_city():
+    from football_predictions.fixture_ingestion import canonical_team
+
+    known = {"Bristol City", "Bristol Rvs", "Doncaster", "Leicester"}
+    assert canonical_team("Bristol Rovers", known) == ("Bristol Rvs", "alias", None)
+    assert canonical_team("Doncaster Rovers", known) == ("Doncaster", "alias", None)
+    assert canonical_team("Leicester City", known) == ("Leicester", "alias", None)
+
+
 def test_hybrid_tiers_and_market_blend(tmp_path):
     from football_predictions.hybrid import build_ratings, predict_hybrid
 

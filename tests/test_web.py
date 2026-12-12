@@ -278,6 +278,21 @@ def test_settle_job_trigger(tmp_path):
     assert job["status"] == "done" and job["name"] == "settle" and ran
 
 
+def test_dashboard_shows_ft_score_for_settled_fixture(tmp_path):
+    _seed(tmp_path)
+    future1 = (date.today() + timedelta(days=3)).isoformat()
+    ledger_path = tmp_path / "prediction_log.csv"
+    ledger = pd.read_csv(ledger_path)
+    extra = ledger.iloc[[0]].copy()
+    extra["date"] = future1
+    pd.concat([ledger, extra], ignore_index=True).to_csv(ledger_path, index=False)
+    runners = {"fetch_predict": lambda log: 0, "train": lambda log: 0,
+               "overnight": lambda log: 0, "settle": lambda log: 0}
+    c = TestClient(create_app(root=tmp_path, runners=runners))
+    page = c.get("/")
+    assert page.status_code == 200 and "(FT 2-1)" in page.text
+
+
 def test_health(client):
     r = client.get("/healthz")
     assert r.status_code == 200 and r.json()["status"] == "ok"

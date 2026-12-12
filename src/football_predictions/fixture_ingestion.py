@@ -81,6 +81,7 @@ TEAM_ALIASES = {
     # Odds API full-name variants (verified against football-data names).
     "ipswich town": "Ipswich", "coventry city": "Coventry", "manchester united": "Man United",
     "hull city": "Hull", "derby county": "Derby", "lincoln city": "Lincoln",
+    "bristol rovers": "Bristol Rvs",  # NOT Bristol City (suffix-'rovers' stripping must not conflate them)
     "stoke city": "Stoke", "bolton wanderers": "Bolton", "queens park rangers": "QPR",
     "birmingham city": "Birmingham", "blackburn rovers": "Blackburn", "cardiff city": "Cardiff",
     "charlton athletic": "Charlton", "swansea city": "Swansea", "norwich city": "Norwich",

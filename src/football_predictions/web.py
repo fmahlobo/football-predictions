@@ -441,6 +441,19 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
     _chip_cache: dict = {}
 
     # ---- service helpers -------------------------------------------------
+    def _ledger_actuals() -> dict[tuple[str, str, str], tuple[str, str]]:
+        """(date, home, away) -> (score, outcome) for settled ledger rows (FT markers)."""
+        df = read_ledger(root / "prediction_log.csv")
+        out: dict[tuple[str, str, str], tuple[str, str]] = {}
+        if df.empty:
+            return out
+        settled = df[df["actual_outcome"].isin(["H", "D", "A"])]
+        for r in settled.itertuples():
+            if pd.notna(r.actual_home_goals) and pd.notna(r.actual_away_goals):
+                key = (str(r.date)[:10], str(r.home), str(r.away))
+                out[key] = (f"{int(r.actual_home_goals)}-{int(r.actual_away_goals)}", str(r.actual_outcome))
+        return out
+
     def fixtures_payload(market: str = "all", outcome: str = "all") -> dict:
         df = _read_csv(clean_dir / "fixture_predictions.csv")
         if df.empty:
@@ -457,6 +470,17 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
             df = df[df["date"].astype(str).str.slice(0, 10) >= date.today().isoformat()]
             if df.empty:
                 return {}
+        # Annotate finished games (settled in the ledger) with their FT score.
+        _actuals = _ledger_actuals()
+        _scores, _outs, _hits = [], [], []
+        for d, h, a, pred in zip(df["date"].astype(str).str.slice(0, 10), df["home"].astype(str),
+                                 df["away"].astype(str), df.get("pred_1x2", pd.Series([None] * len(df), index=df.index))):
+            _s, _o = _actuals.get((d, h, a), ("", ""))
+            _scores.append(_s); _outs.append(_o)
+            _hits.append((str(pred) == _o) if _o else None)
+        df["actual_score"] = _scores
+        df["actual_outcome"] = _outs
+        df["hit_1x2"] = pd.Series(_hits, index=df.index, dtype=object)
         if "edge_best_h" in df.columns:
             eb = df[["edge_best_h", "edge_best_d", "edge_best_a"]].apply(
                 pd.to_numeric, errors="coerce")
@@ -481,6 +505,14 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
         df = df[df["date"].astype(str).str.slice(0, 10) == date.today().isoformat()]
         if df.empty:
             return {}
+        _actuals = _ledger_actuals()
+        _scores = []
+        for r in df.itertuples():
+            _d = str(getattr(r, "date", ""))[:10]
+            _hc = str(getattr(r, "home_canonical", "") or r.home)
+            _ac = str(getattr(r, "away_canonical", "") or r.away)
+            _scores.append(_actuals.get((_d, _hc, _ac), _actuals.get((_d, str(r.home), str(r.away)), ("", "")))[0])
+        df["actual_score"] = _scores
         grouped: dict[str, list[dict]] = {}
         for comp, g in df.groupby("competition"):
             grouped[str(comp)] = _records(g)
