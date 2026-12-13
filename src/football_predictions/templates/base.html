@@ -36,6 +36,68 @@
 </header>
 {% block content %}{% endblock %}
 <p class="muted">All kickoff times are shown in South Africa Time (SAST, UTC+2), converted automatically from the fixture source timezone.</p>
+{% if jobs_enabled %}
+<script id="job-poll">
+(function () {
+  var timer = null;
+  function setStatus(txt) {
+    document.querySelectorAll('[data-job-status]').forEach(function (el) { el.textContent = txt; });
+  }
+  function setButtons(enabled) {
+    document.querySelectorAll('form[action^="/jobs/"] button').forEach(function (b) {
+      b.disabled = !enabled;
+      if (enabled && b.dataset.label) { b.textContent = b.dataset.label; }
+    });
+  }
+  function tick() {
+    fetch('/api/jobs').then(function (r) { return r.json(); }).then(function (d) {
+      var job = d.current || {};
+      setStatus(job.status + (job.name ? ' — ' + job.name : '') + (job.message ? ' (' + job.message + ')' : ''));
+      if (job.id) {
+        return fetch('/api/jobs/' + encodeURIComponent(job.id) + '/log').then(function (r) { return r.json(); })
+          .then(function (lg) {
+            var pre = document.getElementById('job-log');
+            if (pre && lg.lines) { pre.textContent = lg.lines.join('\n'); pre.scrollTop = pre.scrollHeight; }
+            if (job.status === 'done' || job.status === 'failed') {
+              clearInterval(timer); timer = null; setButtons(true);
+              window.location.reload();
+            }
+          });
+      }
+    }).catch(function () { /* transient poll failure: keep polling */ });
+  }
+  function startPoll() {
+    if (timer) { clearInterval(timer); }
+    tick();
+    timer = setInterval(tick, 2000);
+  }
+  document.querySelectorAll('form[action^="/jobs/"]').forEach(function (form) {
+    var btn = form.querySelector('button');
+    if (btn && !btn.dataset.label) { btn.dataset.label = btn.textContent; }
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      if (btn) { btn.disabled = true; }
+      var api = form.getAttribute('action').replace('/jobs/', '/api/jobs/');
+      fetch(api, { method: 'POST' }).then(function (r) {
+        if (r.status === 409) {
+          return r.json().catch(function () { return {}; }).then(function (e) {
+            setStatus('already running' + (e.detail ? ' — ' + e.detail : ''));
+            if (btn) { btn.disabled = false; if (btn.dataset.label) { btn.textContent = btn.dataset.label; } }
+            startPoll();
+          });
+        }
+        if (!r.ok) { throw new Error('job start failed'); }
+        startPoll();
+      }).catch(function () { form.submit(); });  // no-JS-equivalent fallback path
+    });
+  });
+  // Attach to a job already running when the page loaded.
+  fetch('/api/jobs').then(function (r) { return r.json(); }).then(function (d) {
+    if (d.current && d.current.status === 'running') { setButtons(false); startPoll(); }
+  }).catch(function () {});
+})();
+</script>
+{% endif %}
 {% if analytics_enabled %}
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>

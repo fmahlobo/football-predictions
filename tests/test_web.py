@@ -181,6 +181,7 @@ def test_jobs_disabled_read_only_mode(tmp_path):
     page = c.get("/")
     assert page.status_code == 200
     assert "Read-only deployed snapshot" in page.text
+    assert 'id="job-poll"' not in page.text  # no job polling script in read-only mode
     assert "Fetch + predict (7 days from today" not in page.text
     assert c.post("/api/jobs/fetch-predict").status_code == 405
     assert c.post("/jobs/fetch-predict", follow_redirects=False).status_code == 405
@@ -347,6 +348,7 @@ def test_dashboard_renders_fixtures(client):
     r = client.get("/")
     assert r.status_code == 200
     assert "Arsenal" in r.text and "Fetch + predict" in r.text and "E0" in r.text
+    assert 'id="job-poll"' in r.text and "data-job-status" in r.text  # live job polling enabled locally
     assert "No modeled-league fixtures today" in r.text  # seeded fixtures are all future-dated
     assert "PastTeam" not in r.text and "7 days from today" in r.text  # stale past rows hidden
     assert "Today's other games" in r.text and "TodayTeam" in r.text and "Europa League" in r.text

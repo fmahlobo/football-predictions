@@ -8,7 +8,7 @@
   <h2>Jobs</h2>
   {% if jobs_enabled %}
   <p class="muted">Weekly scheduled run: next {{ timer_next }} (systemd timer, Mondays 02:00). One job at a time; jobs share the automation lock with the scheduled run. “Fetch + predict” fetches modeled-league games from today — the day you press it — for the next 7 days (inclusive), then predicts them.</p>
-  <p>Status: <strong>{{ job.status if job.status is defined else job }}</strong>{% if job.name %} — {{ job.name }}{% endif %}{% if job.message %} ({{ job.message }}){% endif %}</p>
+  <p>Status: <strong data-job-status>{{ job.status if job.status is defined else job }}</strong>{% if job.name %} — {{ job.name }}{% endif %}{% if job.message %} ({{ job.message }}){% endif %}</p>
   <form method="post" action="/jobs/fetch-predict" style="display:inline" onsubmit="const b=this.querySelector('button');if(b){b.disabled=true;b.textContent='Running…';}"><button type="submit">Fetch + predict (7 days from today, with odds)</button></form>
   <form method="post" action="/jobs/train" style="display:inline" onsubmit="const b=this.querySelector('button');if(b){b.disabled=true;b.textContent='Running…';}"><button type="submit">Train models</button></form>
   <form method="post" action="/jobs/overnight" style="display:inline" onsubmit="const b=this.querySelector('button');if(b){b.disabled=true;b.textContent='Running…';}"><button type="submit">Full overnight run</button></form>
@@ -42,7 +42,7 @@
     </select>
     <button type="submit">Filter</button>
   </form>
-  {% if log_tail %}<pre class="log">{{ log_tail | join("\n") }}</pre>{% endif %}
+  {% if log_tail %}<pre class="log" id="job-log">{{ log_tail | join("\n") }}</pre>{% endif %}
 </div>
 
 <div class="card">

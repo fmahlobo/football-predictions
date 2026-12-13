@@ -60,7 +60,7 @@
   {% endif %}
   {% if jobs_enabled %}
   <form method="post" action="/jobs/settle" style="display:inline" onsubmit="const b=this.querySelector('button');if(b){b.disabled=true;b.textContent='Running…';}"><button type="submit">Settle results (refresh scores)</button></form>
-  <span class="muted">Status: <strong>{{ job.status if job.status is defined else job }}</strong>{% if job.name %} — {{ job.name }}{% endif %}</span>
+  <span class="muted">Status: <strong data-job-status>{{ job.status if job.status is defined else job }}</strong>{% if job.name %} — {{ job.name }}{% endif %}</span>
   {% else %}
   <p class="muted">Results are settled by the local pipeline and appear here after the next redeploy.</p>
   {% endif %}
