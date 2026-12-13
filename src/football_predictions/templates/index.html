@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block title %}Dashboard — Football Predictions{% endblock %}
 {% block content %}
 {% if error %}<div class="err">{{ error }}</div>{% endif %}
 {% if next_fixture_date and next_fixture_date > today_str %}<div class="card">No modeled-league fixtures today ({{ today_str }}) — next matches {{ next_fixture_date }}. Today's cup/European fixtures are not modeled and are skipped by the fetcher.</div>{% endif %}
@@ -8,10 +9,10 @@
   {% if jobs_enabled %}
   <p class="muted">Weekly scheduled run: next {{ timer_next }} (systemd timer, Mondays 02:00). One job at a time; jobs share the automation lock with the scheduled run. “Fetch + predict” fetches modeled-league games from today — the day you press it — for the next 7 days (inclusive), then predicts them.</p>
   <p>Status: <strong>{{ job.status if job.status is defined else job }}</strong>{% if job.name %} — {{ job.name }}{% endif %}{% if job.message %} ({{ job.message }}){% endif %}</p>
-  <form method="post" action="/jobs/fetch-predict" style="display:inline"><button type="submit">Fetch + predict (7 days from today, with odds)</button></form>
-  <form method="post" action="/jobs/train" style="display:inline"><button type="submit">Train models</button></form>
-  <form method="post" action="/jobs/overnight" style="display:inline"><button type="submit">Full overnight run</button></form>
-  <form method="post" action="/jobs/settle" style="display:inline"><button type="submit">Settle results</button></form>
+  <form method="post" action="/jobs/fetch-predict" style="display:inline" onsubmit="const b=this.querySelector('button');if(b){b.disabled=true;b.textContent='Running…';}"><button type="submit">Fetch + predict (7 days from today, with odds)</button></form>
+  <form method="post" action="/jobs/train" style="display:inline" onsubmit="const b=this.querySelector('button');if(b){b.disabled=true;b.textContent='Running…';}"><button type="submit">Train models</button></form>
+  <form method="post" action="/jobs/overnight" style="display:inline" onsubmit="const b=this.querySelector('button');if(b){b.disabled=true;b.textContent='Running…';}"><button type="submit">Full overnight run</button></form>
+  <form method="post" action="/jobs/settle" style="display:inline" onsubmit="const b=this.querySelector('button');if(b){b.disabled=true;b.textContent='Running…';}"><button type="submit">Settle results</button></form>
   {% else %}
   <p class="muted">Read-only deployed snapshot — job triggers are disabled here. The local pipeline (weekly scheduled run) is the source of truth; redeploy to refresh this snapshot.</p>
   {% endif %}
@@ -19,13 +20,13 @@
   <p><a href="/history">Past predictions vs actual results →</a> · <a href="/multibets">Multibet suggestions →</a></p>
   <form method="get" action="/" style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
     <span class="muted">Filter fixtures by bet type:</span>
-    <select name="market">
+    <select name="market" aria-label="Bet type">
       <option value="all" {% if market_filter == "all" %}selected{% endif %}>All bet types</option>
       <option value="1x2" {% if market_filter == "1x2" %}selected{% endif %}>1X2</option>
       <option value="btts" {% if market_filter == "btts" %}selected{% endif %}>BTTS</option>
       <option value="totals" {% if market_filter == "totals" %}selected{% endif %}>Total goals</option>
     </select>
-    <select name="outcome">
+    <select name="outcome" aria-label="Outcome">
       <option value="all" {% if outcome_filter == "all" %}selected{% endif %}>Any outcome</option>
       <option value="H" {% if outcome_filter == "H" %}selected{% endif %}>1X2: Home</option>
       <option value="D" {% if outcome_filter == "D" %}selected{% endif %}>1X2: Draw</option>
@@ -58,10 +59,10 @@
   {% for comp, rows in unmodeled_today.items() %}
   <h3>{{ comp }} ({{ rows | length }})</h3>
   <table>
-    <tr><th>Kickoff</th><th>Match</th><th>Tier</th><th>Pick</th><th>1X2</th><th>BTTS</th></tr>
+    <tr><th scope="col">Kickoff (SAST)</th><th scope="col">Match</th><th scope="col">Tier</th><th scope="col">Pick</th><th scope="col">1X2</th><th scope="col">BTTS</th></tr>
     {% for r in rows %}
     <tr>
-      <td>{{ r.time if r.time is defined and r.time else "" }}</td>
+      <td>{{ r.time_sast if r.time_sast is defined and r.time_sast else (r.time if r.time is defined and r.time else "") }}</td>
       <td>{{ r.home }} v {{ r.away }}{% if r.actual_score %} <span class="muted">(FT {{ r.actual_score }})</span>{% endif %}</td>
       <td>{{ r.tier if r.tier is defined and r.tier else "—" }}</td>
       <td>{% if r.pH is not none and r.pH is defined %}{{ r.pred_1x2 }} ({{ (r.conf_1x2 * 100) | round(0) | int }}%){% else %}—{% endif %}</td>
@@ -82,10 +83,10 @@
 <div class="card">
   <h2>{{ league_names.get(league, league) }} ({{ league }}, {{ rows | length }})</h2>
   <table>
-    <tr><th>Date</th><th>Match</th><th>1X2</th><th>Pick</th><th>BTTS</th><th>Top score</th><th>Exp total</th><th>Likely total</th><th>Odds med (H/D/A)</th><th>Edge best</th></tr>
+    <tr><th scope="col">Date</th><th scope="col">Match</th><th scope="col">1X2</th><th scope="col">Pick</th><th scope="col">BTTS</th><th scope="col">Top score</th><th scope="col">Exp total</th><th scope="col">Likely total</th><th scope="col">Odds med (H/D/A)</th><th scope="col">Edge best</th></tr>
     {% for r in rows %}
     <tr>
-      <td>{{ r.date }} {{ r.time if r.time is defined and r.time else "" }}</td>
+      <td>{{ r.date }} {{ r.time_sast if r.time_sast is defined and r.time_sast else (r.time if r.time is defined and r.time else "") }}</td>
       <td>{{ r.home }} v {{ r.away }}{% if r.actual_score %} <span class="muted">(FT {{ r.actual_score }})</span>{% endif %}</td>
       <td>
         <span class="bar bh" style="width:{{ (r.pH * 100) | round(1) }}px"></span>{{ (r.pH * 100) | round(0) | int }}%
@@ -104,6 +105,6 @@
   </table>
 </div>
 {% else %}
-<div class="card"><p>No fixture predictions yet. Use “Fetch + predict” above.</p></div>
+<div class="card"><p>{% if market_filter != "all" or outcome_filter != "all" %}No fixtures match this filter. <a href="/">Clear filter</a>{% else %}No fixture predictions yet. Use “Fetch + predict” above.{% endif %}</p></div>
 {% endfor %}
 {% endblock %}

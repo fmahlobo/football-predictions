@@ -48,7 +48,8 @@ def candidate_legs(rows: list[dict]) -> list[dict]:
         if r.get("actual_score"):
             continue  # finished fixture: no longer bettable
         base = {
-            "date": str(r.get("date", ""))[:10], "time": r.get("time", "") or "",
+            "date": str(r.get("date", ""))[:10],
+            "time": r.get("time_sast") or r.get("time", "") or "",  # display time (SAST when provided)
             "league": r.get("league", ""), "competition": r.get("competition") or r.get("league", ""),
             "home": r.get("home", ""), "away": r.get("away", ""),
             "tier": r.get("tier", "modeled"), "source": r.get("source", "model"),

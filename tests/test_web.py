@@ -305,6 +305,31 @@ def test_multibets_page_and_api(client):
     assert page.status_code == 200 and "Multibet suggestions" in page.text and "Arsenal" in page.text
 
 
+def test_to_sast_time_conversion():
+    from football_predictions.web import _source_tz_name, to_sast_time
+
+    assert to_sast_time("2026-12-12", "15:00", "Europe/London") == "17:00"  # GMT winter: +2
+    assert to_sast_time("2026-07-01", "15:00", "Europe/London") == "16:00"  # BST summer: +1
+    assert to_sast_time("2026-07-01", "15:00", "UTC") == "17:00"
+    assert to_sast_time("2026-12-12", "15:00", "Europe/Madrid") == "16:00"  # CET winter: +1
+    assert to_sast_time("2026-12-12", "", "UTC") == ""
+    assert _source_tz_name("E0", "model") == "Europe/London"   # Guardian
+    assert _source_tz_name("N1", "model") == "UTC"              # FootyStats
+    assert _source_tz_name("N1", "backtest") == "Europe/Amsterdam"  # football-data local
+    assert _source_tz_name("UEL", "hybrid") == "Europe/London"
+
+
+def test_dashboard_shows_sast_times(client):
+    from football_predictions.web import to_sast_time
+
+    future1 = (date.today() + timedelta(days=3)).isoformat()
+    expected = to_sast_time(future1, "16:30", "Europe/London")  # seeded Arsenal row (E0, Guardian)
+    page = client.get("/")
+    assert page.status_code == 200
+    assert expected in page.text and "South Africa Time" in page.text
+    assert "(SAST)" in page.text  # hybrid kickoff header
+
+
 def test_health(client):
     r = client.get("/healthz")
     assert r.status_code == 200 and r.json()["status"] == "ok"

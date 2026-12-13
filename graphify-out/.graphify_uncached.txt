@@ -1,0 +1,12 @@
+/home/zaphod/Work/football-predictions/README.md
+/home/zaphod/Work/football-predictions/docs/betway_feed_discovery.md
+/home/zaphod/Work/football-predictions/docs/corners_experiment.md
+/home/zaphod/Work/football-predictions/requirements.txt
+/home/zaphod/Work/football-predictions/src/football_predictions/templates/base.html
+/home/zaphod/Work/football-predictions/src/football_predictions/templates/history.html
+/home/zaphod/Work/football-predictions/src/football_predictions/templates/index.html
+/home/zaphod/Work/football-predictions/src/football_predictions/templates/metrics.html
+/home/zaphod/Work/football-predictions/src/football_predictions/templates/multibets.html
+/home/zaphod/Work/football-predictions/tests/fixtures/footystats_sample.html
+/home/zaphod/Work/football-predictions/tests/fixtures/guardian_results_sample.html
+/home/zaphod/Work/football-predictions/tests/fixtures/guardian_sample.html

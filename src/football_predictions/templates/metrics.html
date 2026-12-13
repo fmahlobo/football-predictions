@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% block title %}Metrics — Football Predictions{% endblock %}
 {% block content %}
 <div class="card">
   <h2>Current model (pooled, walk-forward)</h2>
   <table>
-    <tr><th>Market</th><th>Model</th><th>Metric</th><th>Value</th></tr>
+    <tr><th scope="col">Market</th><th scope="col">Model</th><th scope="col">Metric</th><th scope="col">Value</th></tr>
     {% for r in data.pooled %}
     <tr><td>{{ r.market }}</td><td>{{ r.model }}</td><td>{{ r.metric }}</td><td>{{ '%0.4f' | format(r.value) if r.value is number else r.value }}</td></tr>
     {% else %}<tr><td colspan="4">No metrics yet — run a backtest.</td></tr>{% endfor %}
@@ -13,7 +14,7 @@
 <div class="card">
   <h2>Phase 3 baseline (snapshot)</h2>
   <table>
-    <tr><th>Market</th><th>Model</th><th>Metric</th><th>Value</th></tr>
+    <tr><th scope="col">Market</th><th scope="col">Model</th><th scope="col">Metric</th><th scope="col">Value</th></tr>
     {% for r in data.baseline %}
     <tr><td>{{ r.market }}</td><td>{{ r.model }}</td><td>{{ r.metric }}</td><td>{{ '%0.4f' | format(r.value) if r.value is number else r.value }}</td></tr>
     {% else %}<tr><td colspan="4">No snapshot available.</td></tr>{% endfor %}
@@ -24,7 +25,7 @@
   <h2>Live prediction log — how recorded predictions did</h2>
   <p class="muted">Every Fetch + predict / predict-fixtures prediction is recorded in <code>prediction_log.csv</code> before kickoff, then settled with the actual result. Metrics below are on settled games only; “model” log-loss excludes any market blend. <a href="/history">See past predictions vs actual results →</a></p>
   <table>
-    <tr><th>Scope</th><th>League / competition</th><th>Tier</th><th>Predicted</th><th>Settled</th><th>Accuracy</th><th>Log-loss</th><th>Log-loss (model)</th><th>RPS</th><th>BTTS log-loss</th></tr>
+    <tr><th scope="col">Scope</th><th scope="col">League / competition</th><th scope="col">Tier</th><th scope="col">Predicted</th><th scope="col">Settled</th><th scope="col">Accuracy</th><th scope="col">Log-loss</th><th scope="col">Log-loss (model)</th><th scope="col">RPS</th><th scope="col">BTTS log-loss</th></tr>
     {% for r in data.ledger %}
     <tr><td>{{ r.scope }}</td><td>{{ r.league }}</td><td>{{ r.tier }}</td><td>{{ r.n_predictions }}</td><td>{{ r.n_settled }}</td>
     <td>{{ '%0.4f' | format(r.accuracy) if r.accuracy is number else '—' }}</td>
@@ -40,7 +41,7 @@
   <h2>Reliability ECE (current run, ALL leagues)</h2>
   <p class="muted">Lower is better. Bars scaled to ECE 0.05.</p>
   <table>
-    <tr><th>Market</th><th>Model</th><th>Class</th><th>ECE</th><th></th></tr>
+    <tr><th scope="col">Market</th><th scope="col">Model</th><th scope="col">Class</th><th scope="col">ECE</th><th scope="col"></th></tr>
     {% for r in data.ece %}
     <tr><td>{{ r.market }}</td><td>{{ r.model }}</td><td>{{ r.class_label }}</td><td>{{ '%.4f' | format(r.ece) }}</td>
     <td><span class="ecebar" style="width:{{ r.width_pct }}%"></span></td></tr>

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block title %}History — Football Predictions{% endblock %}
 {% block content %}
 <div class="card">
   <h2>Past predictions vs actual results</h2>
@@ -6,22 +7,22 @@
   <p class="muted">“Prediction” columns are the model's pre-kickoff probabilities; “Actual” is the final score once played. The BTTS column shows <strong>predicted probability → actual outcome</strong> (e.g. “Pred 62% → Yes”). By default this page shows <em>all</em> live predictions (settled and upcoming) — tick “Settled only” for past results only, or switch Source to the backtest archive for the full walk-forward history.</p>
   {% if source_filter == "backtest" and not data.archive_available %}<p class="muted">No backtest archive found — run <code>scripts/build_backtest_history.py</code> after a backtest.</p>{% endif %}
   <form method="get" action="/history" style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
-    <select name="league">
+    <select name="league" aria-label="Competition">
       <option value="">All competitions</option>
       {% for c in data.competitions %}<option value="{{ c }}" {% if c == league_filter %}selected{% endif %}>{{ c }}</option>{% endfor %}
     </select>
-    <select name="source">
+    <select name="source" aria-label="Source">
       <option value="live" {% if source_filter == "live" %}selected{% endif %}>Live predictions</option>
       <option value="backtest" {% if source_filter == "backtest" %}selected{% endif %}>Backtest archive</option>
       <option value="all" {% if source_filter == "all" %}selected{% endif %}>All sources</option>
     </select>
-    <select name="market">
+    <select name="market" aria-label="Bet type">
       <option value="all" {% if market_filter == "all" %}selected{% endif %}>All bet types</option>
       <option value="1x2" {% if market_filter == "1x2" %}selected{% endif %}>1X2</option>
       <option value="btts" {% if market_filter == "btts" %}selected{% endif %}>BTTS</option>
       <option value="totals" {% if market_filter == "totals" %}selected{% endif %}>Total goals</option>
     </select>
-    <select name="outcome">
+    <select name="outcome" aria-label="Outcome">
       <option value="all" {% if outcome_filter == "all" %}selected{% endif %}>Any outcome</option>
       <option value="H" {% if outcome_filter == "H" %}selected{% endif %}>1X2: Home</option>
       <option value="D" {% if outcome_filter == "D" %}selected{% endif %}>1X2: Draw</option>
@@ -36,7 +37,7 @@
       <option value="under3.5" {% if outcome_filter == "under3.5" %}selected{% endif %}>Under 3.5 goals</option>
     </select>
     <label><input type="checkbox" name="settled" value="1" {% if settled_only %}checked{% endif %}> Settled only</label>
-    <select name="limit">
+    <select name="limit" aria-label="Rows per page">
       {% for n in [50, 100, 200, 500] %}<option value="{{ n }}" {% if n == limit %}selected{% endif %}>Latest {{ n }}</option>{% endfor %}
     </select>
     <button type="submit">Filter</button>
@@ -45,7 +46,7 @@
   <p class="muted">Selected market <strong>{{ data.market_stats.market | upper }}</strong>{% if data.market_stats.outcome and data.market_stats.outcome != "all" %} / {{ data.market_stats.outcome }}{% endif %}: {{ data.market_stats.hits }}/{{ data.market_stats.measurable }} hits ({{ (data.market_stats.hit_rate * 100) | round(1) }}%)</p>
   {% endif %}
   {% if jobs_enabled %}
-  <form method="post" action="/jobs/settle" style="display:inline"><button type="submit">Settle results (refresh scores)</button></form>
+  <form method="post" action="/jobs/settle" style="display:inline" onsubmit="const b=this.querySelector('button');if(b){b.disabled=true;b.textContent='Running…';}"><button type="submit">Settle results (refresh scores)</button></form>
   <span class="muted">Status: <strong>{{ job.status if job.status is defined else job }}</strong>{% if job.name %} — {{ job.name }}{% endif %}</span>
   {% else %}
   <p class="muted">Results are settled by the local pipeline and appear here after the next redeploy.</p>
@@ -54,10 +55,10 @@
 
 <div class="card">
   <table>
-    <tr><th>Date</th><th>Competition</th><th>Match</th><th>Prediction</th><th>Actual</th><th>Result</th><th>BTTS pred → actual</th><th>Top score</th><th>Tier / source</th></tr>
+    <tr><th scope="col">Date</th><th scope="col">Competition</th><th scope="col">Match</th><th scope="col">Prediction</th><th scope="col">Actual</th><th scope="col">Result</th><th scope="col">BTTS pred → actual</th><th scope="col">Top score</th><th scope="col">Tier / source</th></tr>
     {% for r in data.rows %}
     <tr>
-      <td>{{ r.date }} {{ r.time if r.time else "" }}</td>
+      <td>{{ r.date }} {{ r.time_sast if r.time_sast else (r.time if r.time else "") }}</td>
       <td>{{ r.competition }} ({{ r.league }})</td>
       <td>{{ r.home }} v {{ r.away }}</td>
       <td>{% if r.pH is not none %}{{ r.pred_1x2 }} — H {{ (r.pH * 100) | round(0) | int }}% · D {{ (r.pD * 100) | round(0) | int }}% · A {{ (r.pA * 100) | round(0) | int }}%{% if r.exp_total_goals is not none %} · Exp goals {{ r.exp_total_goals | round(1) }}{% endif %}{% else %}— no prediction{% endif %}</td>

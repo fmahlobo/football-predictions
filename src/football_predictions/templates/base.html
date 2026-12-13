@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Football Predictions</title>
+<title>{% block title %}Football Predictions{% endblock %}</title>
 <style>
   body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 1100px; padding: 0 1rem; color: #1a1a1a; background: #fafaf8; }
   header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .5rem; }
@@ -19,15 +19,19 @@
   button:disabled { background: #999; }
   pre.log { background: #111; color: #ddd; padding: .8rem; border-radius: 6px; overflow: auto; max-height: 260px; font-size: .78rem; }
   .ecebar { background: #ef6c00; height: 1em; display: inline-block; vertical-align: middle; }
-  .muted { color: #777; font-size: .85rem; }
+  .muted { color: #555; font-size: .85rem; }
+  table { display: block; overflow-x: auto; max-width: 100%; }
+  nav a.active { font-weight: 800; text-decoration: underline; }
+  :focus-visible { outline: 2px solid #2f5233; outline-offset: 2px; }
 </style>
 </head>
 <body>
 <header>
   <h1>Football Predictions</h1>
-  <nav><a href="/">Dashboard</a><a href="/history">History</a><a href="/multibets">Multibets</a><a href="/metrics">Metrics</a><a href="/api/health">Health (JSON)</a></nav>
+  <nav><a href="/" class="{% if active_page == 'dashboard' %}active{% endif %}">Dashboard</a><a href="/history" class="{% if active_page == 'history' %}active{% endif %}">History</a><a href="/multibets" class="{% if active_page == 'multibets' %}active{% endif %}">Multibets</a><a href="/metrics" class="{% if active_page == 'metrics' %}active{% endif %}">Metrics</a><a href="/api/health">Health (JSON)</a></nav>
 </header>
 {% block content %}{% endblock %}
+<p class="muted">All kickoff times are shown in South Africa Time (SAST, UTC+2), converted automatically from the fixture source timezone.</p>
 {% if analytics_enabled %}
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>

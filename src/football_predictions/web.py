@@ -19,7 +19,7 @@ import traceback
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time as dt_time, timedelta
 from pathlib import Path
 
 import pandas as pd
@@ -344,6 +344,45 @@ def _default_runners(root: Path, clean_dir: Path, data_root: Path, models_dir: P
     return {"fetch_predict": fetch_predict, "train": train, "overnight": overnight, "settle": settle}
 
 
+_GUARDIAN_CODES = {"E0", "E1", "E2", "D1", "I1", "SP1", "F1"}
+_FOOTYSTATS_CODES = {"N1", "P1", "B1"}
+_BACKTEST_TZ = {"E0": "Europe/London", "E1": "Europe/London", "E2": "Europe/London",
+                "SP1": "Europe/Madrid", "D1": "Europe/Berlin", "I1": "Europe/Rome",
+                "F1": "Europe/Paris", "N1": "Europe/Amsterdam", "B1": "Europe/Brussels",
+                "P1": "Europe/Lisbon"}
+
+
+def _source_tz_name(league: str | None, source: str | None) -> str:
+    """Timezone the stored kickoff time was recorded in, by league + source."""
+    code = str(league or "").strip().upper()
+    if (source or "").strip().lower() == "backtest":
+        return _BACKTEST_TZ.get(code, "UTC")  # football-data files: league-local time
+    if code in _FOOTYSTATS_CODES:
+        return "UTC"  # FootyStats pages list UTC
+    return "Europe/London"  # Guardian pages (modeled + hybrid competitions) list UK time
+
+
+def to_sast_time(date_str, time_str, tz_name: str) -> str:
+    """Convert a stored kickoff time to South Africa Time (UTC+2) shown as HH:MM.
+
+    Conversion happens server-side (background for the user); date-aware via
+    zoneinfo so UK summer (BST) vs winter (GMT) offsets are handled.
+    Returns "" for missing times, original HH:MM if unparseable.
+    """
+    raw = str(time_str or "").strip()
+    if len(raw) < 5:
+        return ""
+    try:
+        from zoneinfo import ZoneInfo
+
+        d = pd.to_datetime(str(date_str)[:10]).date()
+        dt = datetime.combine(d, dt_time(int(raw[:2]) % 24, int(raw[3:5]) % 60),
+                              tzinfo=ZoneInfo(tz_name)).astimezone(ZoneInfo("Africa/Johannesburg"))
+        return dt.strftime("%H:%M")
+    except Exception:
+        return raw[:5]
+
+
 def _resolve_market(market: str | None, outcome: str | None) -> tuple[str, str, float | None]:
     """Normalise (market, outcome) filter params; infer market from a specific outcome.
 
@@ -482,6 +521,10 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
         df["actual_score"] = _scores
         df["actual_outcome"] = _outs
         df["hit_1x2"] = pd.Series(_hits, index=df.index, dtype=object)
+        df["time_sast"] = [to_sast_time(d, t, _source_tz_name(lg, "model"))
+                           for d, t, lg in zip(df["date"].astype(str).str.slice(0, 10),
+                                               df.get("time", pd.Series([None] * len(df), index=df.index)),
+                                               df["league"].astype(str))]
         if "edge_best_h" in df.columns:
             eb = df[["edge_best_h", "edge_best_d", "edge_best_a"]].apply(
                 pd.to_numeric, errors="coerce")
@@ -514,6 +557,10 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
             _ac = str(getattr(r, "away_canonical", "") or r.away)
             _scores.append(_actuals.get((_d, _hc, _ac), _actuals.get((_d, str(r.home), str(r.away)), ("", "")))[0])
         df["actual_score"] = _scores
+        df["time_sast"] = [to_sast_time(d, t, _source_tz_name(lg, "hybrid"))
+                           for d, t, lg in zip(df["date"].astype(str).str.slice(0, 10),
+                                               df.get("time", pd.Series([None] * len(df), index=df.index)),
+                                               df.get("league", pd.Series([""] * len(df), index=df.index)).astype(str))]
         grouped: dict[str, list[dict]] = {}
         for comp, g in df.groupby("competition"):
             grouped[str(comp)] = _records(g)
@@ -645,6 +692,8 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
             else:
                 r["actual_score"], r["hit_1x2"], r["btts_actual"], r["top_hit"] = "", None, None, None
             r["result_hit"] = _result_hit(r)
+            r["time_sast"] = to_sast_time(r.get("date", ""), r.get("time", ""),
+                                          _source_tz_name(r.get("league", ""), r.get("source", "")))
         # Stats cover the whole filtered set, not just the displayed page:
         # recompute hits over all filtered settled rows cheaply from df.
         hits = 0
@@ -684,6 +733,10 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
             df["source"] = "model"
             df["actual_score"] = [actuals.get((str(d)[:10], str(h), str(a)), ("", ""))[0]
                                   for d, h, a in zip(df["date"].astype(str), df["home"].astype(str), df["away"].astype(str))]
+            df["time_sast"] = [to_sast_time(d, t, _source_tz_name(lg, "model"))
+                               for d, t, lg in zip(df["date"].astype(str).str.slice(0, 10),
+                                                   df.get("time", pd.Series([None] * len(df), index=df.index)),
+                                                   df["league"].astype(str))]
             rows.extend(_records(df))
         if include_hybrid:
             hdf = _read_csv(data_root / "today_unmodeled.csv")
@@ -698,6 +751,10 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
                     _ac = str(getattr(r, "away_canonical", "") or r.away)
                     scores.append(actuals.get((_d, _hc, _ac), actuals.get((_d, str(r.home), str(r.away)), ("", "")))[0])
                 hdf["actual_score"] = scores
+                hdf["time_sast"] = [to_sast_time(d, t, _source_tz_name(lg, "hybrid"))
+                                    for d, t, lg in zip(hdf["date"].astype(str).str.slice(0, 10),
+                                                        hdf.get("time", pd.Series([None] * len(hdf), index=hdf.index)),
+                                                        hdf.get("league", pd.Series([""] * len(hdf), index=hdf.index)).astype(str))]
                 rows.extend(_records(hdf))
         return rows
 
@@ -715,6 +772,7 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
         return templates.TemplateResponse(request, "index.html", {
             "request": request,
             "fixtures_by_league": grouped,
+            "active_page": "dashboard",
             "market_filter": market_filter,
             "outcome_filter": outcome_filter,
             "jobs_enabled": jobs_enabled,
@@ -735,7 +793,7 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
     def metrics_page(request: Request):
         return templates.TemplateResponse(request, "metrics.html", {
             "request": request, "data": metrics_payload(), "job": manager.status(),
-            "analytics_enabled": analytics_on,
+            "analytics_enabled": analytics_on, "active_page": "metrics",
         })
 
     @app.get("/history", response_class=HTMLResponse)
@@ -754,6 +812,7 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
         source_filter = request.query_params.get("source", "live")
         return templates.TemplateResponse(request, "history.html", {
             "request": request,
+            "active_page": "history",
             "data": history_payload(league_filter, settled_only, limit, market_filter, outcome_filter,
                                     source_filter),
             "market_filter": market_filter,
@@ -802,7 +861,7 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
         return templates.TemplateResponse(request, "multibets.html", {
             "request": request, "data": result,
             "profile": profile, "legs": n_legs, "include_hybrid": include_hybrid,
-            "analytics_enabled": analytics_on,
+            "analytics_enabled": analytics_on, "active_page": "multibets",
         })
 
     @app.get("/api/multibets")

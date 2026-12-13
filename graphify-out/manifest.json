@@ -1,0 +1,296 @@
+{
+  "api/index.py": {
+    "mtime": 1796988944.3924336,
+    "seen": 1797154252.207635,
+    "ast_hash": "71b0e509a1f62d4747150dc28f04b3ea",
+    "semantic_hash": "71b0e509a1f62d4747150dc28f04b3ea"
+  },
+  "legacy/original_pipeline_20261208.py": {
+    "mtime": 1796823436.1759324,
+    "seen": 1797154252.207644,
+    "ast_hash": "dfad114eb49d5f998d85061d4120838b",
+    "semantic_hash": "dfad114eb49d5f998d85061d4120838b"
+  },
+  "pyproject.toml": {
+    "mtime": 1796851143.0802076,
+    "seen": 1797154252.2076485,
+    "ast_hash": "f8e6f5d29cb8eba56c6b5361dcdc7120",
+    "semantic_hash": "f8e6f5d29cb8eba56c6b5361dcdc7120"
+  },
+  "scripts/build_backtest_history.py": {
+    "mtime": 1797077881.9111013,
+    "seen": 1797154252.2076519,
+    "ast_hash": "bea27e5c3409581da0c664a7c99f0c95",
+    "semantic_hash": "bea27e5c3409581da0c664a7c99f0c95"
+  },
+  "scripts/compare_phase5.py": {
+    "mtime": 1796844579.4193048,
+    "seen": 1797154252.2076552,
+    "ast_hash": "92c6433f0fc608b56348befd41f0668f",
+    "semantic_hash": "92c6433f0fc608b56348befd41f0668f"
+  },
+  "scripts/elo_tuning.py": {
+    "mtime": 1796831589.3082478,
+    "seen": 1797154252.2076583,
+    "ast_hash": "a80b96d5b4430e064543f41f5ef4448a",
+    "semantic_hash": "a80b96d5b4430e064543f41f5ef4448a"
+  },
+  "scripts/overnight_run.sh": {
+    "mtime": 1796918524.045149,
+    "seen": 1797154252.2076619,
+    "ast_hash": "80e2260ab410a7d03da94b61b0e92e38",
+    "semantic_hash": "80e2260ab410a7d03da94b61b0e92e38"
+  },
+  "scripts/poisson_half_life_eval.py": {
+    "mtime": 1796828590.2480402,
+    "seen": 1797154252.2076647,
+    "ast_hash": "9978d091ba6e4d8d851b628146ba90f1",
+    "semantic_hash": "9978d091ba6e4d8d851b628146ba90f1"
+  },
+  "scripts/reliability_report.py": {
+    "mtime": 1796844579.4273052,
+    "seen": 1797154252.2076678,
+    "ast_hash": "f25cd78e2b8d7d4c2649d14d886710b8",
+    "semantic_hash": "f25cd78e2b8d7d4c2649d14d886710b8"
+  },
+  "scripts/update_vercel_snapshot.sh": {
+    "mtime": 1797077995.1315522,
+    "seen": 1797154252.2076707,
+    "ast_hash": "16265e1ead8621c8c69558dc4b7b2e38",
+    "semantic_hash": "16265e1ead8621c8c69558dc4b7b2e38"
+  },
+  "src/football_predictions/__init__.py": {
+    "mtime": 1796823475.2948813,
+    "seen": 1797154252.2076735,
+    "ast_hash": "200db95ac64ee7ec995fbdf08e02aee3",
+    "semantic_hash": "200db95ac64ee7ec995fbdf08e02aee3"
+  },
+  "src/football_predictions/__main__.py": {
+    "mtime": 1796823701.1631556,
+    "seen": 1797154252.2076771,
+    "ast_hash": "3a7af0b9c2d88b6e1527b7a273baef84",
+    "semantic_hash": "3a7af0b9c2d88b6e1527b7a273baef84"
+  },
+  "src/football_predictions/cli.py": {
+    "mtime": 1796991426.50394,
+    "seen": 1797154252.20768,
+    "ast_hash": "27cf4d7d5c247fc029a7ed861871ee44",
+    "semantic_hash": "27cf4d7d5c247fc029a7ed861871ee44"
+  },
+  "src/football_predictions/config.py": {
+    "mtime": 1796918509.6037178,
+    "seen": 1797154252.207683,
+    "ast_hash": "9e968b5065c9eea50d32fbe2e201a3b5",
+    "semantic_hash": "9e968b5065c9eea50d32fbe2e201a3b5"
+  },
+  "src/football_predictions/data.py": {
+    "mtime": 1796919608.7553415,
+    "seen": 1797154252.2076862,
+    "ast_hash": "3e2e57a77400523e3e22bc0cac0545b4",
+    "semantic_hash": "3e2e57a77400523e3e22bc0cac0545b4"
+  },
+  "src/football_predictions/download.py": {
+    "mtime": 1796991384.5286343,
+    "seen": 1797154252.207689,
+    "ast_hash": "ecba80e6725a35cede61047f8ec546af",
+    "semantic_hash": "ecba80e6725a35cede61047f8ec546af"
+  },
+  "src/football_predictions/features.py": {
+    "mtime": 1796852517.67544,
+    "seen": 1797154252.2076921,
+    "ast_hash": "58c2407327e55f2baaad26a887d05b46",
+    "semantic_hash": "58c2407327e55f2baaad26a887d05b46"
+  },
+  "src/football_predictions/fixture.py": {
+    "mtime": 1796852539.0011322,
+    "seen": 1797154252.207695,
+    "ast_hash": "212118b19060c54f5669962f46b802f3",
+    "semantic_hash": "212118b19060c54f5669962f46b802f3"
+  },
+  "src/football_predictions/fixture_ingestion.py": {
+    "mtime": 1797078835.39503,
+    "seen": 1797154252.207698,
+    "ast_hash": "8c2e54f50e1e53ff3a7f43e94cd51efd",
+    "semantic_hash": "8c2e54f50e1e53ff3a7f43e94cd51efd"
+  },
+  "src/football_predictions/footystats_fixtures.py": {
+    "mtime": 1796846822.597567,
+    "seen": 1797154252.2077012,
+    "ast_hash": "19cf8a5b4ec01d9d7f5afe5c2cc4c6aa",
+    "semantic_hash": "19cf8a5b4ec01d9d7f5afe5c2cc4c6aa"
+  },
+  "src/football_predictions/guardian_fixtures.py": {
+    "mtime": 1796991606.1930134,
+    "seen": 1797154252.207704,
+    "ast_hash": "0c18e225b3fc77f90254c2299830325a",
+    "semantic_hash": "0c18e225b3fc77f90254c2299830325a"
+  },
+  "src/football_predictions/hybrid.py": {
+    "mtime": 1796919880.7567747,
+    "seen": 1797154252.2077072,
+    "ast_hash": "0dc88ff233199a3a203e45c118ff4593",
+    "semantic_hash": "0dc88ff233199a3a203e45c118ff4593"
+  },
+  "src/football_predictions/markets.py": {
+    "mtime": 1796852196.3829756,
+    "seen": 1797154252.2077105,
+    "ast_hash": "249008e986c1124e2009dfd7887f07bf",
+    "semantic_hash": "249008e986c1124e2009dfd7887f07bf"
+  },
+  "src/football_predictions/metrics.py": {
+    "mtime": 1796852544.9513254,
+    "seen": 1797154252.2077136,
+    "ast_hash": "70f5780160c3f13579ed25bd5230a391",
+    "semantic_hash": "70f5780160c3f13579ed25bd5230a391"
+  },
+  "src/football_predictions/models.py": {
+    "mtime": 1796852526.29672,
+    "seen": 1797154252.2077167,
+    "ast_hash": "e6d19d5f3bdd57a09c2948e77a5c742d",
+    "semantic_hash": "e6d19d5f3bdd57a09c2948e77a5c742d"
+  },
+  "src/football_predictions/multibets.py": {
+    "mtime": 1797079183.5157173,
+    "seen": 1797154252.2077193,
+    "ast_hash": "5488f9230372eba6493e0a7d52f57fa9",
+    "semantic_hash": "5488f9230372eba6493e0a7d52f57fa9"
+  },
+  "src/football_predictions/odds_api.py": {
+    "mtime": 1796920201.9025102,
+    "seen": 1797154252.2077224,
+    "ast_hash": "0f5a9b8f4bbfe9750fe5c89c0a0de0b5",
+    "semantic_hash": "0f5a9b8f4bbfe9750fe5c89c0a0de0b5"
+  },
+  "src/football_predictions/persist.py": {
+    "mtime": 1796852538.9531307,
+    "seen": 1797154252.2077255,
+    "ast_hash": "9844f234087ec730645ca2d015b67526",
+    "semantic_hash": "9844f234087ec730645ca2d015b67526"
+  },
+  "src/football_predictions/pipeline.py": {
+    "mtime": 1796918639.4776118,
+    "seen": 1797154252.2077286,
+    "ast_hash": "468895d564b390160177648f48ef0d41",
+    "semantic_hash": "468895d564b390160177648f48ef0d41"
+  },
+  "src/football_predictions/poisson.py": {
+    "mtime": 1796826149.2802765,
+    "seen": 1797154252.2077315,
+    "ast_hash": "3e6763f9868ff881053fd6c9c63106c1",
+    "semantic_hash": "3e6763f9868ff881053fd6c9c63106c1"
+  },
+  "src/football_predictions/prediction_log.py": {
+    "mtime": 1797077881.9151015,
+    "seen": 1797154252.2077346,
+    "ast_hash": "587729bbf317ed9e53621e6a42a8c228",
+    "semantic_hash": "587729bbf317ed9e53621e6a42a8c228"
+  },
+  "src/football_predictions/web.py": {
+    "mtime": 1797079190.5389485,
+    "seen": 1797154252.2077374,
+    "ast_hash": "33d64422bf2537345872dfffd67db6de",
+    "semantic_hash": "33d64422bf2537345872dfffd67db6de"
+  },
+  "tests/test_multibets.py": {
+    "mtime": 1797079323.1252913,
+    "seen": 1797154252.2077403,
+    "ast_hash": "6d456b2df85cf4c603b558efb5b41f58",
+    "semantic_hash": "6d456b2df85cf4c603b558efb5b41f58"
+  },
+  "tests/test_pipeline.py": {
+    "mtime": 1796912282.2621756,
+    "seen": 1797154252.2077532,
+    "ast_hash": "c581f758d3c0f1c5bc79925f92c23d7c",
+    "semantic_hash": "c581f758d3c0f1c5bc79925f92c23d7c"
+  },
+  "tests/test_prediction_log.py": {
+    "mtime": 1797078835.39503,
+    "seen": 1797154252.207757,
+    "ast_hash": "53e8c4ef54e11f1a96fc40694d20a785",
+    "semantic_hash": "53e8c4ef54e11f1a96fc40694d20a785"
+  },
+  "tests/test_web.py": {
+    "mtime": 1797079323.1052907,
+    "seen": 1797154252.2077599,
+    "ast_hash": "f56849579075b68d6c5fcbffea05d3b4",
+    "semantic_hash": "f56849579075b68d6c5fcbffea05d3b4"
+  },
+  "vercel.json": {
+    "mtime": 1796921289.995571,
+    "seen": 1797154252.207763,
+    "ast_hash": "5deac23f0c1597243c5c3ae5e220a4d9",
+    "semantic_hash": "5deac23f0c1597243c5c3ae5e220a4d9"
+  },
+  "README.md": {
+    "mtime": 1796921353.2375753,
+    "seen": 1797154252.207766,
+    "ast_hash": "e9fb4a4aebdf7a9323130a49b69b34e2",
+    "semantic_hash": "e9fb4a4aebdf7a9323130a49b69b34e2"
+  },
+  "docs/betway_feed_discovery.md": {
+    "mtime": 1796848144.215242,
+    "seen": 1797154252.2077692,
+    "ast_hash": "42cf3618dc7ae9f3cee1438e5273725b",
+    "semantic_hash": "42cf3618dc7ae9f3cee1438e5273725b"
+  },
+  "docs/corners_experiment.md": {
+    "mtime": 1796853463.5900013,
+    "seen": 1797154252.207772,
+    "ast_hash": "91b93a1064bc41ced6ceb569bfabbd1e",
+    "semantic_hash": "91b93a1064bc41ced6ceb569bfabbd1e"
+  },
+  "requirements.txt": {
+    "mtime": 1796920869.4229653,
+    "seen": 1797154252.2077749,
+    "ast_hash": "8851beb05dcfc43f4f1e0564260b210a",
+    "semantic_hash": "8851beb05dcfc43f4f1e0564260b210a"
+  },
+  "src/football_predictions/templates/base.html": {
+    "mtime": 1797079198.3022041,
+    "seen": 1797154252.2077777,
+    "ast_hash": "df83ff26cee4df612d5ad71b6aef2aa0",
+    "semantic_hash": "df83ff26cee4df612d5ad71b6aef2aa0"
+  },
+  "src/football_predictions/templates/history.html": {
+    "mtime": 1797077986.209281,
+    "seen": 1797154252.2077808,
+    "ast_hash": "5d86ff1178a280917345a0ce6afd7f72",
+    "semantic_hash": "5d86ff1178a280917345a0ce6afd7f72"
+  },
+  "src/football_predictions/templates/index.html": {
+    "mtime": 1797079198.3392053,
+    "seen": 1797154252.207785,
+    "ast_hash": "753f20eb5f2416355334e0a22799b96c",
+    "semantic_hash": "753f20eb5f2416355334e0a22799b96c"
+  },
+  "src/football_predictions/templates/metrics.html": {
+    "mtime": 1796991432.415397,
+    "seen": 1797154252.207788,
+    "ast_hash": "9def9b3f87d07506212306416f19a458",
+    "semantic_hash": "9def9b3f87d07506212306416f19a458"
+  },
+  "src/football_predictions/templates/multibets.html": {
+    "mtime": 1797079198.2932038,
+    "seen": 1797154252.2077909,
+    "ast_hash": "d6fee43398fb5ab6169feb750508fd05",
+    "semantic_hash": "d6fee43398fb5ab6169feb750508fd05"
+  },
+  "tests/fixtures/footystats_sample.html": {
+    "mtime": 1796846812.3174462,
+    "seen": 1797154252.207794,
+    "ast_hash": "cb4064b5df4dd21b8dbef6a89698c659",
+    "semantic_hash": "cb4064b5df4dd21b8dbef6a89698c659"
+  },
+  "tests/fixtures/guardian_results_sample.html": {
+    "mtime": 1796918792.934255,
+    "seen": 1797154252.207797,
+    "ast_hash": "06d39224e8037c28b6512773c10c1c48",
+    "semantic_hash": "06d39224e8037c28b6512773c10c1c48"
+  },
+  "tests/fixtures/guardian_sample.html": {
+    "mtime": 1796846011.1431706,
+    "seen": 1797154252.2078,
+    "ast_hash": "e5a49979d2624e3b11f8b64b3b879579",
+    "semantic_hash": "e5a49979d2624e3b11f8b64b3b879579"
+  }
+}

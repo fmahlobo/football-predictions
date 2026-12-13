@@ -1,15 +1,16 @@
 {% extends "base.html" %}
+{% block title %}Multibets — Football Predictions{% endblock %}
 {% block content %}
 <div class="card">
   <h2>Multibet suggestions (accumulators)</h2>
   <p class="muted">Combinations built from the model's upcoming predictions — one leg per match, across 1X2, BTTS and total-goals markets. Combined probability assumes matches are independent, so treat it as an upper bound. Odds/EV use Odds API median prices where available (1X2 legs only). These are model estimates for information only, not betting advice — most accumulators lose.</p>
   <form method="get" action="/multibets" style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
-    <select name="profile">
+    <select name="profile" aria-label="Profile">
       <option value="balanced" {% if profile == "balanced" %}selected{% endif %}>Balanced (mixed markets)</option>
       <option value="safe" {% if profile == "safe" %}selected{% endif %}>Safe (highest probabilities)</option>
       <option value="value" {% if profile == "value" %}selected{% endif %}>Value (best edge vs odds)</option>
     </select>
-    <select name="legs">
+    <select name="legs" aria-label="Number of legs">
       {% for n in [2, 3, 4, 5, 6] %}<option value="{{ n }}" {% if n == legs %}selected{% endif %}>{{ n }} legs</option>{% endfor %}
     </select>
     <label><input type="checkbox" name="hybrid" value="1" {% if include_hybrid %}checked{% endif %}> Include hybrid cup games</label>
@@ -22,7 +23,7 @@
 <div class="card">
   <h3>{{ s.name }} — combined probability {{ (s.combined_prob * 100) | round(1) }}%{% if s.combined_odds %} · combined odds {{ s.combined_odds | round(2) }} · EV {{ '%+.0f%%' | format(s.ev * 100) }}{% endif %}</h3>
   <table>
-    <tr><th>Date</th><th>Match</th><th>Bet</th><th>Model probability</th><th>Odds</th><th>Edge</th></tr>
+    <tr><th scope="col">Date</th><th scope="col">Match</th><th scope="col">Bet</th><th scope="col">Model probability</th><th scope="col">Odds</th><th scope="col">Edge</th></tr>
     {% for leg in s.legs %}
     <tr>
       <td>{{ leg.date }} {{ leg.time }}</td>
