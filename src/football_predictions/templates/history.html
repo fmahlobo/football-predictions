@@ -50,6 +50,7 @@
       <option value="under3.5" {% if outcome_filter == "under3.5" %}selected{% endif %}>Under 3.5 goals</option>
     </select>
     <input type="hidden" name="settled_mode" value="{{ settled_mode }}">
+    <label><input type="checkbox" name="show_nopred" value="1" {% if show_nopred %}checked{% endif %}> Show no-prediction games</label>
     <select name="limit" aria-label="Rows per page">
       {% for n in [50, 100, 200, 500] %}<option value="{{ n }}" {% if n == limit %}selected{% endif %}>Latest {{ n }}</option>{% endfor %}
     </select>

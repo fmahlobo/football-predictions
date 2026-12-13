@@ -312,6 +312,7 @@ def test_multibets_page_and_api(client):
     assert len(fixtures) == 2
     page = client.get("/multibets?profile=balanced&legs=2&hybrid=false")
     assert page.status_code == 200 and "Multibet suggestions" in page.text and "Arsenal" in page.text
+    assert 'type="number"' in page.text and 'max="10"' in page.text  # user-chosen leg count
     # Date-range filtering: seeded fixtures are today+3 (Arsenal) and today+4 (Man City).
     future1 = (date.today() + timedelta(days=3)).isoformat()
     future2 = (date.today() + timedelta(days=4)).isoformat()
@@ -416,7 +417,7 @@ def test_tier_c_rows_not_empty_looking(client, tmp_path):
                   "home": "NoPredHome", "away": "NoPredAway", "time": "15:00", "tier": "C"})
     pd.concat([df, pd.DataFrame([extra])], ignore_index=True).to_csv(today_csv, index=False)
     dash = client.get("/")
-    assert "No prediction available" in dash.text and "NoPredHome" in dash.text
+    assert "NoPredHome" not in dash.text  # Tier C (no prediction) games are not shown
     # History: a settled Tier C row shows words, not bare dashes.
     ledger_path = tmp_path / "prediction_log.csv"
     ledger = pd.read_csv(ledger_path)
@@ -426,8 +427,10 @@ def test_tier_c_rows_not_empty_looking(client, tmp_path):
                 "source": "hybrid", "tier": "C", "actual_home_goals": 1, "actual_away_goals": 0,
                 "actual_outcome": "H"})
     pd.concat([ledger, pd.DataFrame([row])], ignore_index=True).to_csv(ledger_path, index=False)
-    hist = client.get("/history?league=League%20Two")
-    assert hist.status_code == 200 and "No prediction" in hist.text and "1-0" in hist.text
+    hist_default = client.get("/history?league=League%20Two")
+    assert "NoPredHome" not in hist_default.text  # no-prediction rows hidden by default
+    hist = client.get("/history?league=League%20Two&show_nopred=1")
+    assert hist.status_code == 200 and "NoPredHome" in hist.text and "No prediction" in hist.text and "1-0" in hist.text
 
 
 def _wait_done(client, timeout=10):

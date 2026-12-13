@@ -10,9 +10,7 @@
       <option value="safe" {% if profile == "safe" %}selected{% endif %}>Safe (highest probabilities)</option>
       <option value="value" {% if profile == "value" %}selected{% endif %}>Value (best edge vs odds)</option>
     </select>
-    <select name="legs" aria-label="Number of legs">
-      {% for n in [2, 3, 4, 5, 6] %}<option value="{{ n }}" {% if n == legs %}selected{% endif %}>{{ n }} legs</option>{% endfor %}
-    </select>
+    <label>Legs <input type="number" name="legs" aria-label="Number of legs" min="2" max="10" value="{{ legs }}" style="width:4.5rem"></label>
     <label>From <input type="date" name="from_date" aria-label="From date" value="{{ from_date }}"></label>
     <label>To <input type="date" name="to_date" aria-label="To date" value="{{ to_date }}"></label>
     <label><input type="checkbox" name="hybrid" value="1" {% if include_hybrid %}checked{% endif %}> Include hybrid cup games</label>

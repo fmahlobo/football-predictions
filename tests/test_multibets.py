@@ -65,6 +65,20 @@ def test_value_profile_ev_math():
     assert all(leg["edge"] is not None and leg["edge"] >= 0.03 for leg in top["legs"])
 
 
+def test_leg_count_clamped_to_2_to_10():
+    assert build_multibets(ROWS, profile="balanced", n_legs=99)["n_legs"] == 10
+    assert build_multibets(ROWS, profile="balanced", n_legs=1)["n_legs"] == 2
+
+
+def test_many_legs_greedy_path():
+    rows = [_row(f"Home{i}", f"Away{i}", 0.75 - i * 0.02, 0.6, 3.0) for i in range(12)]
+    result = build_multibets(rows, profile="balanced", n_legs=7)
+    assert result["suggestions"]
+    top = result["suggestions"][0]
+    assert top["n_legs"] == 7
+    assert len({(l["home"], l["away"]) for l in top["legs"]}) == 7
+
+
 def test_balanced_respects_market_cap():
     result = build_multibets(ROWS, profile="balanced", n_legs=3)
     for s in result["suggestions"]:

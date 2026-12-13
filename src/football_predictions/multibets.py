@@ -106,7 +106,7 @@ def build_multibets(rows: list[dict], profile: str = "balanced", n_legs: int = 4
     profile = (profile or "balanced").lower()
     if profile not in _MIN_PROB:
         profile = "balanced"
-    n_legs = max(2, min(int(n_legs or 4), 8))
+    n_legs = max(2, min(int(n_legs or 4), 10))
     legs = candidate_legs(rows)
     if profile == "value":
         pool = [leg for leg in legs if leg["edge"] is not None and leg["edge"] >= 0.03]
@@ -114,20 +114,55 @@ def build_multibets(rows: list[dict], profile: str = "balanced", n_legs: int = 4
     else:
         pool = [leg for leg in legs if leg["prob"] >= _MIN_PROB[profile]]
         pool.sort(key=lambda leg: leg["prob"], reverse=True)
-    pool = pool[:12]
+    pool = pool[:24]
 
-    combos: list[dict] = []
-    for combo_legs in itertools.combinations(pool, n_legs):
-        fixtures = {(leg["date"], leg["home"], leg["away"]) for leg in combo_legs}
-        if len(fixtures) != n_legs:
-            continue  # one leg per fixture (no same-match multiples)
+    def _fixture_key(leg):
+        return (leg["date"], leg["home"], leg["away"])
+
+    _market_cap = max(2, (n_legs + 1) // 2)  # balanced stays diversified without blocking long accas
+
+    def _valid(combo_legs) -> bool:
+        if len({_fixture_key(leg) for leg in combo_legs}) != len(combo_legs):
+            return False  # one leg per fixture (no same-match multiples)
         if profile == "balanced":
             per_market: dict[str, int] = {}
             for leg in combo_legs:
                 per_market[leg["market"]] = per_market.get(leg["market"], 0) + 1
-            if max(per_market.values()) > 2:
-                continue  # keep balanced profiles diversified across markets
-        combos.append(_combo(combo_legs))
+            if per_market and max(per_market.values()) > _market_cap:
+                return False  # keep balanced profiles diversified across markets
+        return True
+
+    combos: list[dict] = []
+    n_combos_est = math.comb(len(pool), n_legs) if len(pool) >= n_legs else 0
+    if n_combos_est and n_combos_est <= 20000:
+        for combo_legs in itertools.combinations(pool, n_legs):
+            if _valid(combo_legs):
+                combos.append(_combo(combo_legs))
+    else:
+        # Large leg counts: greedy variants forced from each of the top starting legs.
+        def _score(leg):
+            return leg["edge"] if profile == "value" and leg["edge"] is not None else leg["prob"]
+
+        seen_combos = set()
+        for start_idx in range(min(5, len(pool))):
+            chosen = [pool[start_idx]]
+            used_fixtures = {_fixture_key(pool[start_idx])}
+            per_market = {pool[start_idx]["market"]: 1}
+            for leg in pool:
+                if len(chosen) >= n_legs:
+                    break
+                if _fixture_key(leg) in used_fixtures:
+                    continue
+                if profile == "balanced" and per_market.get(leg["market"], 0) >= _market_cap:
+                    continue
+                chosen.append(leg)
+                used_fixtures.add(_fixture_key(leg))
+                per_market[leg["market"]] = per_market.get(leg["market"], 0) + 1
+            if len(chosen) == n_legs and _valid(tuple(chosen)):
+                key = tuple(sorted(id(leg) for leg in chosen))
+                if key not in seen_combos:
+                    seen_combos.add(key)
+                    combos.append(_combo(tuple(chosen)))
 
     if profile == "value":
         priced = [c for c in combos if c["ev"] is not None]

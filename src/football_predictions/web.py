@@ -590,6 +590,11 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
         df = df[df["date"].astype(str).str.slice(0, 10) == date.today().isoformat()]
         if df.empty:
             return {}
+        if "tier" in df.columns:
+            # No-prediction games (Tier C: a team with no rating) are not shown.
+            df = df[df["tier"].astype(str) != "C"]
+            if df.empty:
+                return {}
         _actuals = _ledger_actuals()
         _scores = []
         for r in df.itertuples():
@@ -687,7 +692,8 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
 
     def history_payload(league_filter: str = "", settled_only: bool = False, limit: int = 100,
                         market: str = "all", outcome: str = "all", source: str = "live",
-                        settled_mode: str | None = None, offset: int = 0) -> dict:
+                        settled_mode: str | None = None, offset: int = 0,
+                        hide_nopred: bool = False) -> dict:
         """Past predictions vs actual results (latest first).
 
         Sources: 'live' = prediction_log.csv (pre-kickoff records),
@@ -724,6 +730,8 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
         if league_filter:
             df = df[(df["league"].astype(str) == league_filter) | (df["competition"].astype(str) == league_filter)]
             settled_mask = df["actual_outcome"].isin(["H", "D", "A"])
+        if hide_nopred and "pH" in df.columns:
+            df = df[pd.to_numeric(df["pH"], errors="coerce").notna()]
         if settled_mode is None:
             settled_mode = "settled" if settled_only else "all"
         if settled_mode not in ("all", "settled", "pending"):
@@ -917,11 +925,15 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
         market_filter = request.query_params.get("market", "all")
         outcome_filter = request.query_params.get("outcome", "all")
         source_filter = request.query_params.get("source", "live")
+        # No-prediction rows are hidden on the page by default (toggle to show).
+        show_nopred = request.query_params.get("show_nopred", "") in ("1", "true", "on")
         return templates.TemplateResponse(request, "history.html", {
             "request": request,
             "active_page": "history",
+            "show_nopred": show_nopred,
             "data": history_payload(league_filter, False, limit, market_filter, outcome_filter,
-                                    source_filter, settled_mode=settled_mode, offset=offset),
+                                    source_filter, settled_mode=settled_mode, offset=offset,
+                                    hide_nopred=not show_nopred),
             "market_filter": market_filter,
             "outcome_filter": outcome_filter,
             "source_filter": source_filter,
@@ -956,9 +968,10 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
     @app.get("/api/history")
     def api_history(league: str = "", settled: bool = False, limit: int = 100,
                     market: str = "all", outcome: str = "all", source: str = "live",
-                    settled_mode: str = "", offset: int = 0):
+                    settled_mode: str = "", offset: int = 0, hide_nopred: bool = False):
         return history_payload(league, settled, limit, market, outcome, source,
-                               settled_mode=settled_mode or None, offset=offset)
+                               settled_mode=settled_mode or None, offset=offset,
+                               hide_nopred=hide_nopred)
 
     def _parse_date_param(raw: str | None, fallback: date) -> str:
         if raw:
