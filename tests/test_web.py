@@ -312,6 +312,14 @@ def test_multibets_page_and_api(client):
     assert len(fixtures) == 2
     page = client.get("/multibets?profile=balanced&legs=2&hybrid=false")
     assert page.status_code == 200 and "Multibet suggestions" in page.text and "Arsenal" in page.text
+    # Date-range filtering: seeded fixtures are today+3 (Arsenal) and today+4 (Man City).
+    future1 = (date.today() + timedelta(days=3)).isoformat()
+    future2 = (date.today() + timedelta(days=4)).isoformat()
+    ranged = client.get(f"/api/multibets?profile=balanced&legs=2&hybrid=false&from_date={future1}&to_date={future1}").json()
+    assert ranged["from_date"] == future1 and ranged["to_date"] == future1
+    assert ranged["candidates"] == 2 and ranged["suggestions"] == []  # one fixture only -> no distinct pair
+    ranged_page = client.get(f"/multibets?from_date={future2}&to_date={future2}")
+    assert f'value="{future2}"' in ranged_page.text
 
 
 def test_to_sast_time_conversion():

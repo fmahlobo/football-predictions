@@ -805,13 +805,23 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
                 "archive_available": archive_available, "market_stats": market_stats,
                 "market_chips": market_chips}
 
-    def upcoming_rows(include_hybrid: bool = True) -> list[dict]:
-        """Unfinished upcoming prediction rows (modeled + optionally hybrid) for multibets."""
+    def upcoming_rows(include_hybrid: bool = True, from_date: str | None = None,
+                      to_date: str | None = None) -> list[dict]:
+        """Unfinished upcoming prediction rows (modeled + optionally hybrid) for multibets.
+
+        Date window: from_date (default today) .. to_date (default unbounded),
+        applied to fixture dates before leg generation.
+        """
         actuals = _ledger_actuals()
         rows: list[dict] = []
+        start = (from_date or date.today().isoformat())[:10]
+        end = (to_date or "")[:10] or None
         df = _read_csv(clean_dir / "fixture_predictions.csv")
         if not df.empty and "date" in df.columns:
-            df = df[df["date"].astype(str).str.slice(0, 10) >= date.today().isoformat()].copy()
+            _dates = df["date"].astype(str).str.slice(0, 10)
+            df = df[_dates >= start].copy()
+            if end:
+                df = df[df["date"].astype(str).str.slice(0, 10) <= end]
             df["competition"] = df["league"].map(lambda c: LEAGUES.get(str(c), str(c)))
             df["tier"] = "modeled"
             df["source"] = "model"
@@ -825,7 +835,10 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
         if include_hybrid:
             hdf = _read_csv(data_root / "today_unmodeled.csv")
             if not hdf.empty and "date" in hdf.columns:
-                hdf = hdf[hdf["date"].astype(str).str.slice(0, 10) == date.today().isoformat()].copy()
+                _hdates = hdf["date"].astype(str).str.slice(0, 10)
+                hdf = hdf[_hdates >= start].copy()
+                if end:
+                    hdf = hdf[hdf["date"].astype(str).str.slice(0, 10) <= end]
                 if "source" not in hdf.columns:
                     hdf["source"] = "hybrid"
                 scores = []
@@ -947,6 +960,14 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
         return history_payload(league, settled, limit, market, outcome, source,
                                settled_mode=settled_mode or None, offset=offset)
 
+    def _parse_date_param(raw: str | None, fallback: date) -> str:
+        if raw:
+            try:
+                return date.fromisoformat(raw[:10]).isoformat()
+            except ValueError:
+                pass
+        return fallback.isoformat()
+
     @app.get("/multibets", response_class=HTMLResponse)
     def multibets_page(request: Request):
         profile = request.query_params.get("profile", "balanced")
@@ -955,16 +976,26 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
         except ValueError:
             n_legs = 4
         include_hybrid = request.query_params.get("hybrid", "1") not in ("0", "false", "off")
-        result = build_multibets(upcoming_rows(include_hybrid), profile=profile, n_legs=n_legs)
+        # Page defaults to the next 7 days (today .. today+6) when no range is picked.
+        from_date = _parse_date_param(request.query_params.get("from_date"), date.today())
+        to_date = _parse_date_param(request.query_params.get("to_date"), date.today() + timedelta(days=6))
+        result = build_multibets(upcoming_rows(include_hybrid, from_date, to_date),
+                                 profile=profile, n_legs=n_legs)
         return templates.TemplateResponse(request, "multibets.html", {
             "request": request, "data": result,
             "profile": profile, "legs": n_legs, "include_hybrid": include_hybrid,
+            "from_date": from_date, "to_date": to_date,
             "analytics_enabled": analytics_on, "active_page": "multibets",
         })
 
     @app.get("/api/multibets")
-    def api_multibets(profile: str = "balanced", legs: int = 4, hybrid: bool = True):
-        return build_multibets(upcoming_rows(hybrid), profile=profile, n_legs=legs)
+    def api_multibets(profile: str = "balanced", legs: int = 4, hybrid: bool = True,
+                      from_date: str = "", to_date: str = ""):
+        result = build_multibets(upcoming_rows(hybrid, from_date or None, to_date or None),
+                                 profile=profile, n_legs=legs)
+        result["from_date"] = (from_date or date.today().isoformat())[:10]
+        result["to_date"] = (to_date or "")[:10] or None
+        return result
 
     @app.get("/api/visitors")
     def api_visitors():
