@@ -3,8 +3,21 @@
 {% block content %}
 <div class="card">
   <h2>Past predictions vs actual results</h2>
-  <p class="muted">Every prediction recorded before kickoff, settled with the actual score. Showing {{ data.rows | length }} of {{ data.total }} recorded ({{ data.settled }} settled), latest first.</p>
-  <p class="muted">“Prediction” columns are the model's pre-kickoff probabilities; “Actual” is the final score once played. The BTTS column shows <strong>predicted probability → actual outcome</strong> (e.g. “Pred 62% → Yes”). By default this page shows <em>all</em> live predictions (settled and upcoming) — tick “Settled only” for past results only, or switch Source to the backtest archive for the full walk-forward history.</p>
+  {% set qs = "league=" ~ (league_filter | urlencode) ~ "&source=" ~ source_filter ~ "&market=" ~ market_filter ~ "&outcome=" ~ outcome_filter ~ "&limit=" ~ limit %}
+  <p class="muted">Every prediction recorded before kickoff, settled with the actual score. Showing {{ data.offset + 1 if data.rows else 0 }}–{{ data.offset + data.rows | length }} of {{ data.filtered_total }} matching ({{ data.total }} recorded total, {{ data.settled }} settled), latest first.</p>
+  <p class="muted">“Prediction” columns are the model's pre-kickoff probabilities; “Actual” is the final score once played. The BTTS column shows <strong>predicted probability → actual outcome</strong> (e.g. “Pred 62% → Yes”). Use the tabs below for All / Settled / Pending, or switch Source to the backtest archive for the full walk-forward history.</p>
+  <p class="tabs">
+    <a href="/history?{{ qs }}&settled_mode=all" class="{% if settled_mode == 'all' %}active-tab{% endif %}">All predictions</a> ·
+    <a href="/history?{{ qs }}&settled_mode=settled" class="{% if settled_mode == 'settled' %}active-tab{% endif %}">Settled (past results)</a> ·
+    <a href="/history?{{ qs }}&settled_mode=pending" class="{% if settled_mode == 'pending' %}active-tab{% endif %}">Pending (upcoming)</a>
+  </p>
+  {% if data.market_chips %}
+  <p class="muted">Hit rates on settled games (current competition/source):
+    1X2 {{ data.market_chips['1x2'].hits }}/{{ data.market_chips['1x2'].measurable }}{% if data.market_chips['1x2'].hit_rate is not none %} ({{ (data.market_chips['1x2'].hit_rate * 100) | round(1) }}%){% endif %} ·
+    BTTS {{ data.market_chips['btts'].hits }}/{{ data.market_chips['btts'].measurable }}{% if data.market_chips['btts'].hit_rate is not none %} ({{ (data.market_chips['btts'].hit_rate * 100) | round(1) }}%){% endif %} ·
+    Totals O/U 2.5 {{ data.market_chips['totals'].hits }}/{{ data.market_chips['totals'].measurable }}{% if data.market_chips['totals'].hit_rate is not none %} ({{ (data.market_chips['totals'].hit_rate * 100) | round(1) }}%){% endif %}
+  </p>
+  {% endif %}
   {% if source_filter == "backtest" and not data.archive_available %}<p class="muted">No backtest archive found — run <code>scripts/build_backtest_history.py</code> after a backtest.</p>{% endif %}
   <form method="get" action="/history" style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
     <select name="league" aria-label="Competition">
@@ -36,7 +49,7 @@
       <option value="over3.5" {% if outcome_filter == "over3.5" %}selected{% endif %}>Over 3.5 goals</option>
       <option value="under3.5" {% if outcome_filter == "under3.5" %}selected{% endif %}>Under 3.5 goals</option>
     </select>
-    <label><input type="checkbox" name="settled" value="1" {% if settled_only %}checked{% endif %}> Settled only</label>
+    <input type="hidden" name="settled_mode" value="{{ settled_mode }}">
     <select name="limit" aria-label="Rows per page">
       {% for n in [50, 100, 200, 500] %}<option value="{{ n }}" {% if n == limit %}selected{% endif %}>Latest {{ n }}</option>{% endfor %}
     </select>
@@ -72,5 +85,9 @@
     <tr><td colspan="9">No prediction history yet — press Fetch + predict on the dashboard first, then Settle results after the games are played.</td></tr>
     {% endfor %}
   </table>
+  <p>
+    {% if data.offset > 0 %}<a href="/history?{{ qs }}&settled_mode={{ settled_mode }}&offset={{ data.offset - limit }}">← Prev</a>{% endif %}
+    {% if data.offset + data.rows | length < data.filtered_total %}<a href="/history?{{ qs }}&settled_mode={{ settled_mode }}&offset={{ data.offset + limit }}">Next →</a>{% endif %}
+  </p>
 </div>
 {% endblock %}

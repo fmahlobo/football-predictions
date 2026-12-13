@@ -84,8 +84,10 @@
   <h2>{{ league_names.get(league, league) }} ({{ league }}, {{ rows | length }})</h2>
   <table>
     <tr><th scope="col">Date</th><th scope="col">Match</th><th scope="col">1X2</th><th scope="col">Pick</th><th scope="col">BTTS</th><th scope="col">Top score</th><th scope="col">Exp total</th><th scope="col">Likely total</th><th scope="col">Odds med (H/D/A)</th><th scope="col">Edge best</th></tr>
+    {% set ns = namespace(cur_date=None) %}
     {% for r in rows %}
-    <tr>
+    {% if r.date != ns.cur_date %}{% set ns.cur_date = r.date %}<tr><th scope="col" colspan="10" class="datehead">{{ r.date }}</th></tr>{% endif %}
+    <tr class="{% if r.actual_score %}finished{% elif r.date[:10] == today_str %}today{% endif %}">
       <td>{{ r.date }} {{ r.time_sast if r.time_sast is defined and r.time_sast else (r.time if r.time is defined and r.time else "") }}</td>
       <td>{{ r.home }} v {{ r.away }}{% if r.actual_score %} <span class="muted">(FT {{ r.actual_score }})</span>{% endif %}</td>
       <td>

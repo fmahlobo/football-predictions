@@ -244,6 +244,13 @@ def test_history_page_and_api(client, tmp_path):
     assert client.get("/api/history?market=1x2&outcome=D&settled=true").json()["rows"] == []
     btts_page = client.get("/history?market=btts&outcome=no")
     assert "0/1 hits" in btts_page.text and "✗ Miss" in btts_page.text
+    # Phase 2: tabs, always-visible market chips, pagination + pending mode.
+    assert "settled_mode=pending" in page.text and "Hit rates on settled games" in page.text
+    assert "Totals O/U 2.5 1/1 (100.0%)" in page.text
+    pending = client.get("/api/history?settled_mode=pending").json()
+    assert pending["rows"] == [] and pending["filtered_total"] == 0
+    paged = client.get("/api/history?limit=1&offset=1").json()
+    assert paged["rows"] == [] and paged["filtered_total"] == 1 and paged["offset"] == 1
     # Dashboard upcoming-fixtures filter by predicted outcome.
     assert "Arsenal" in client.get("/?market=1x2&outcome=H").text
     assert "Arsenal" not in client.get("/?market=1x2&outcome=A").text
@@ -290,7 +297,8 @@ def test_dashboard_shows_ft_score_for_settled_fixture(tmp_path):
                "overnight": lambda log: 0, "settle": lambda log: 0}
     c = TestClient(create_app(root=tmp_path, runners=runners))
     page = c.get("/")
-    assert page.status_code == 200 and "(FT 2-1)" in page.text
+    assert page.status_code == 200 and "(FT 2-1)" in page.text and 'class="finished"' in page.text
+    assert "datehead" in page.text  # per-date separator rows on the dashboard
 
 
 def test_multibets_page_and_api(client):
