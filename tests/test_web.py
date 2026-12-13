@@ -381,6 +381,45 @@ def test_api_fixtures_and_metrics(client):
     page = client.get("/metrics")
     assert page.status_code == 200 and "1.0043" in page.text
     assert "Live prediction log" in page.text and "1.0000" in page.text  # seeded settled ledger row: correct H pick
+    assert "<svg" in page.text and "Backtest vs Live" in page.text and "Calibration" in page.text
+
+
+def test_calibration_svg_helper():
+    import pandas as pd
+
+    from football_predictions.web import _calibration_svg
+
+    bins = pd.DataFrame([
+        {"market": "1X2", "model": "gbm", "class_label": "H", "mean_pred": 0.3, "obs_freq": 0.28},
+        {"market": "1X2", "model": "gbm", "class_label": "H", "mean_pred": 0.6, "obs_freq": 0.63},
+        {"market": "1X2", "model": "gbm", "class_label": "D", "mean_pred": 0.25, "obs_freq": 0.24},
+    ])
+    svg = _calibration_svg(bins)
+    assert "<svg" in svg and "<polyline" in svg and "Predicted probability" in svg
+    assert _calibration_svg(pd.DataFrame()) == ""
+
+
+def test_tier_c_rows_not_empty_looking(client, tmp_path):
+    # Dashboard: Tier C games render as a compact no-prediction list, not dash rows.
+    today_csv = tmp_path / "soccer-data" / "today_unmodeled.csv"
+    df = pd.read_csv(today_csv)
+    extra = {c: None for c in df.columns}
+    extra.update({"date": date.today().isoformat(), "competition": "League Two",
+                  "home": "NoPredHome", "away": "NoPredAway", "time": "15:00", "tier": "C"})
+    pd.concat([df, pd.DataFrame([extra])], ignore_index=True).to_csv(today_csv, index=False)
+    dash = client.get("/")
+    assert "No prediction available" in dash.text and "NoPredHome" in dash.text
+    # History: a settled Tier C row shows words, not bare dashes.
+    ledger_path = tmp_path / "prediction_log.csv"
+    ledger = pd.read_csv(ledger_path)
+    row = {c: None for c in ledger.columns}
+    row.update({"date": date.today().isoformat(), "time": "15:00", "league": "League Two",
+                "competition": "League Two", "home": "NoPredHome", "away": "NoPredAway",
+                "source": "hybrid", "tier": "C", "actual_home_goals": 1, "actual_away_goals": 0,
+                "actual_outcome": "H"})
+    pd.concat([ledger, pd.DataFrame([row])], ignore_index=True).to_csv(ledger_path, index=False)
+    hist = client.get("/history?league=League%20Two")
+    assert hist.status_code == 200 and "No prediction" in hist.text and "1-0" in hist.text
 
 
 def _wait_done(client, timeout=10):

@@ -76,8 +76,8 @@
       <td>{{ r.home }} v {{ r.away }}</td>
       <td>{% if r.pH is not none %}{{ r.pred_1x2 }} — H {{ (r.pH * 100) | round(0) | int }}% · D {{ (r.pD * 100) | round(0) | int }}% · A {{ (r.pA * 100) | round(0) | int }}%{% if r.exp_total_goals is not none %} · Exp goals {{ r.exp_total_goals | round(1) }}{% endif %}{% else %}— no prediction{% endif %}</td>
       <td>{% if r.actual_score %}{{ r.actual_score }} ({{ r.actual_outcome }}){% else %}pending{% endif %}</td>
-      <td>{% if r.result_hit is none %}—{% elif r.result_hit %}✓ Hit{% else %}✗ Miss{% endif %}</td>
-      <td>{% if r.p_btts is not none %}Pred {{ (r.p_btts * 100) | round(0) | int }}%{% if r.btts_actual is not none %} → {{ "Yes" if r.btts_actual else "No" }}{% endif %}{% else %}—{% endif %}</td>
+      <td>{% if r.result_hit is none %}{% if r.actual_score %}no prediction{% else %}pending{% endif %}{% elif r.result_hit %}✓ Hit{% else %}✗ Miss{% endif %}</td>
+      <td>{% if r.p_btts is not none %}Pred {{ (r.p_btts * 100) | round(0) | int }}%{% if r.btts_actual is not none %} → {{ "Yes" if r.btts_actual else "No" }}{% endif %}{% else %}No prediction{% endif %}</td>
       <td>{% if r.top_score_1 %}{{ r.top_score_1 }}{% if r.top_hit is not none %} {{ "✓" if r.top_hit else "✗" }}{% endif %}{% else %}—{% endif %}</td>
       <td>{{ r.tier }} / {{ r.source }}</td>
     </tr>

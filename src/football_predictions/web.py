@@ -432,6 +432,47 @@ def _market_outcome_mask(df: pd.DataFrame, market: str, outcome: str, thr: float
     return all_true
 
 
+def _calibration_svg(bins: pd.DataFrame) -> str:
+    """Server-rendered calibration curve (predicted vs observed) for 1X2 GBM bins."""
+    if bins is None or not len(bins) or not {"market", "model", "class_label", "mean_pred", "obs_freq"} <= set(bins.columns):
+        return ""
+    sub = bins[(bins["market"] == "1X2") & (bins["model"] == "gbm")]
+    if sub.empty:
+        return ""
+    colors = {"H": "#2f7d32", "D": "#757575", "A": "#1565c0"}
+    W, H, L, T, B = 340, 320, 44, 14, 320 - 36
+    R = W - 14
+
+    def X(v):
+        return L + (R - L) * float(v)
+
+    def Y(v):
+        return B - (B - T) * float(v)
+
+    parts = [f'<svg viewBox="0 0 {W} {H}" width="340" height="320" role="img" aria-label="Calibration curve">']
+    parts.append(f'<line x1="{X(0):.1f}" y1="{Y(0):.1f}" x2="{X(1):.1f}" y2="{Y(1):.1f}" stroke="#999" stroke-dasharray="4 3"/>')
+    parts.append(f'<line x1="{L}" y1="{T}" x2="{L}" y2="{B}" stroke="#333"/><line x1="{L}" y1="{B}" x2="{R}" y2="{B}" stroke="#333"/>')
+    for tick in (0, 0.25, 0.5, 0.75, 1):
+        parts.append(f'<text x="{X(tick):.1f}" y="{B + 14}" font-size="9" text-anchor="middle">{tick:g}</text>')
+        parts.append(f'<text x="{L - 5}" y="{Y(tick) + 3:.1f}" font-size="9" text-anchor="end">{tick:g}</text>')
+    lx = L + 6
+    for label in ("H", "D", "A"):
+        g = sub[sub["class_label"] == label].sort_values("mean_pred")
+        if g.empty:
+            continue
+        pts = " ".join(f"{X(x):.1f},{Y(y):.1f}" for x, y in zip(g["mean_pred"], g["obs_freq"]))
+        parts.append(f'<polyline fill="none" stroke="{colors[label]}" stroke-width="2" points="{pts}"/>')
+        for x, y in zip(g["mean_pred"], g["obs_freq"]):
+            parts.append(f'<circle cx="{X(x):.1f}" cy="{Y(y):.1f}" r="2.5" fill="{colors[label]}"/>')
+        parts.append(f'<text x="{lx}" y="{T + 12}" font-size="10" fill="{colors[label]}">{label} win</text>')
+        lx += 58
+    parts.append(f'<text x="{(L + R) / 2}" y="{H - 4}" font-size="10" text-anchor="middle">Predicted probability</text>')
+    parts.append(f'<text x="12" y="{(T + B) / 2:.0f}" font-size="10" text-anchor="middle" '
+                 f'transform="rotate(-90 12 {(T + B) / 2:.0f})">Observed frequency</text>')
+    parts.append("</svg>")
+    return "".join(parts)
+
+
 def _read_csv(path: Path) -> pd.DataFrame:
     if not path.exists() or path.stat().st_size == 0:
         return pd.DataFrame()
@@ -617,10 +658,32 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
                     ece_rows.append({"market": keys[0], "model": keys[1], "class_label": keys[2],
                                      "ece": round(ece, 4), "width_pct": round(min(ece / 0.05 * 100, 100), 1)})
         try:
-            ledger_rows = _records(evaluate_ledger(root / "prediction_log.csv"))
+            ledger_summary = evaluate_ledger(root / "prediction_log.csv")
+            ledger_rows = _records(ledger_summary)
         except Exception:
+            ledger_summary = pd.DataFrame()
             ledger_rows = []
-        return {"pooled": pooled, "baseline": baseline, "ece": ece_rows, "ledger": ledger_rows}
+        # Backtest (walk-forward pooled GBM) vs live ledger headline comparison.
+        def _pooled(metric):
+            for r in pooled:
+                if r.get("market") == "1X2" and r.get("model") == "gbm" and r.get("metric") == metric:
+                    return r.get("value")
+            return None
+
+        live_all = {}
+        if len(ledger_summary):
+            sel = ledger_summary[(ledger_summary["scope"] == "ALL") & (ledger_summary["tier"] == "ALL")]
+            if len(sel):
+                live_all = sel.iloc[0].to_dict()
+        comparison = {
+            "backtest_logloss": _pooled("log_loss"), "backtest_accuracy": _pooled("accuracy"),
+            "live_logloss": (float(live_all["logloss"]) if live_all and pd.notna(live_all.get("logloss")) else None),
+            "live_logloss_model": (float(live_all["logloss_model"]) if live_all and pd.notna(live_all.get("logloss_model")) else None),
+            "live_accuracy": (float(live_all["accuracy"]) if live_all and pd.notna(live_all.get("accuracy")) else None),
+            "live_settled": int(live_all.get("n_settled", 0)) if live_all else 0,
+        }
+        return {"pooled": pooled, "baseline": baseline, "ece": ece_rows, "ledger": ledger_rows,
+                "calibration_svg": _calibration_svg(bins), "comparison": comparison}
 
     def history_payload(league_filter: str = "", settled_only: bool = False, limit: int = 100,
                         market: str = "all", outcome: str = "all", source: str = "live",

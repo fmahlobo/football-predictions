@@ -58,9 +58,12 @@
   <p class="muted">Competitions without a trained GBM model. Probabilities are hybrid (experimental — from each team's domestic-league ratings, blended with market odds where available). Tier C = a team with no domestic data, so no prediction.</p>
   {% for comp, rows in unmodeled_today.items() %}
   <h3>{{ comp }} ({{ rows | length }})</h3>
+  {% set pred_rows = rows | rejectattr("tier", "equalto", "C") | list %}
+  {% set c_rows = rows | selectattr("tier", "equalto", "C") | list %}
+  {% if pred_rows %}
   <table>
     <tr><th scope="col">Kickoff (SAST)</th><th scope="col">Match</th><th scope="col">Tier</th><th scope="col">Pick</th><th scope="col">1X2</th><th scope="col">BTTS</th></tr>
-    {% for r in rows %}
+    {% for r in pred_rows %}
     <tr>
       <td>{{ r.time_sast if r.time_sast is defined and r.time_sast else (r.time if r.time is defined and r.time else "") }}</td>
       <td>{{ r.home }} v {{ r.away }}{% if r.actual_score %} <span class="muted">(FT {{ r.actual_score }})</span>{% endif %}</td>
@@ -75,6 +78,8 @@
     </tr>
     {% endfor %}
   </table>
+  {% endif %}
+  {% if c_rows %}<p class="muted">No prediction available (unknown team rating): {% for r in c_rows %}{{ r.home }} v {{ r.away }} ({{ r.time_sast if r.time_sast is defined and r.time_sast else r.time }}){% if r.actual_score %} FT {{ r.actual_score }}{% endif %}{% if not loop.last %}; {% endif %}{% endfor %}</p>{% endif %}
   {% endfor %}
 </div>
 {% endif %}
