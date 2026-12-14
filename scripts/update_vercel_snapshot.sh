@@ -9,7 +9,13 @@ cd "$(dirname "$0")/.."
 mkdir -p snapshot/phase5
 cp clean-data/fixture_predictions.csv clean-data/metrics.csv clean-data/reliability_bins.csv snapshot/
 cp clean-data/phase5/baseline_phase3_snapshot.csv snapshot/phase5/
-cp soccer-data/today_unmodeled.csv snapshot/
+# Produced by the Guardian "press" step, not the overnight pipeline — copy
+# only when present so an unattended snapshot refresh doesn't fail on it.
+if [ -f soccer-data/today_unmodeled.csv ]; then
+  cp soccer-data/today_unmodeled.csv snapshot/
+else
+  echo "WARNING: soccer-data/today_unmodeled.csv missing — keeping existing snapshot copy"
+fi
 if [ -f clean-data/backtest_history.csv ]; then cp clean-data/backtest_history.csv snapshot/; fi
 echo "snapshot updated:"
 find snapshot -type f | sort

@@ -84,14 +84,25 @@ date,league,home,away,time,ah_line
   `predict-fixtures` adds consensus median/best prices and edge columns
   (`edge_median_*`, `edge_best_*`) matched by date + canonical teams.
   Without a key it warns and predictions are written unpriced. The
-  overnight script enables it when `ODDS_FETCH=1` and a key is set.
+  overnight script enables it by default when a key is set (`ODDS_FETCH=0`
+  disables it).
 
 ## Overnight run (stored long-running pipeline)
 
 `scripts/overnight_run.sh` runs the full pipeline unattended — download
-refresh → backtest → train all models → predict fixtures → finalize +
-reliability — logging every step with timings to
-`logs/overnight-<timestamp>.log`:
+refresh → backtest → train all models → finalize → fetch fixtures →
+predict fixtures → settle the prediction ledger → reliability — logging
+every step with timings to `logs/overnight-<timestamp>.log`:
+
+- The Guardian fixture fetch retries transient network failures
+  (`FETCH_RETRIES`/`FETCH_RETRY_DELAY`); if it still fails, predict-fixtures
+  is skipped rather than silently re-predicting a stale fixtures file.
+- Odds pricing is on by default whenever `THE_ODDS_API_KEY` is set
+  (`ODDS_FETCH=0` to disable).
+- The settle step (`SETTLE=0` to disable) backfills results into
+  `prediction_log.csv` and writes `clean-data/prediction_evaluation.csv`.
+- `UPDATE_SNAPSHOT=1` also refreshes the committed Vercel snapshot files
+  (off by default; publishing still needs commit + redeploy).
 
 ```bash
 DRY_RUN=1 scripts/overnight_run.sh            # preview exact commands
@@ -106,8 +117,8 @@ current league; re-running with `FRESH=0` completes only the missing
 leagues and finalizes from all parts present.
 
 **Scheduled (systemd user timer):** `football-predictions-weekly.timer`
-runs the full overnight pipeline every **Monday 02:00** (`Persistent=false`
-— a missed run is skipped, never launched at login), with
+runs the full overnight pipeline every **Monday 02:00** (`Persistent=true`
+— if the machine was off at 02:00, the missed run fires at next boot), with
 `ODDS_FETCH=1` and the API key from `.env`. Failures trigger a desktop
 notification via `football-predictions-failure.service`. Runs are
 serialised with a shared `flock` (`logs/.automation.lock`); logs older
