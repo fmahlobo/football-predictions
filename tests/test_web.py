@@ -364,6 +364,30 @@ def test_dashboard_renders_fixtures(client):
     assert "StaleTeam" not in r.text  # yesterday's unmodeled rows are stale, too
 
 
+def test_dashboard_today_section_lists_todays_modeled_games(tmp_path):
+    """SAST-today modeled fixtures get a top section (not buried in league cards)."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    _seed(tmp_path)
+    fx_path = tmp_path / "clean-data" / "fixture_predictions.csv"
+    fx = pd.read_csv(fx_path)
+    today_row = fx.loc[1].copy()  # the future Arsenal row as a template
+    today_row["date"] = datetime.now(ZoneInfo("Africa/Johannesburg")).date().isoformat()
+    today_row["home"] = "TodayModeled"
+    today_row["away"] = "TodayOpp"
+    fx = pd.concat([fx, pd.DataFrame([today_row])], ignore_index=True)
+    fx.to_csv(fx_path, index=False)
+    runners = {"fetch_predict": lambda log: 0, "train": lambda log: 0, "overnight": lambda log: 0}
+    c = TestClient(create_app(root=tmp_path, runners=runners))
+    page = c.get("/")
+    assert page.status_code == 200
+    assert "Today's games" in page.text and "TodayModeled" in page.text
+    assert "No modeled-league fixtures today" not in page.text
+    # The today section appears before the by-league fixture cards.
+    assert page.text.index("TodayModeled") < page.text.index("Premier League (E0")
+
+
 def test_dashboard_tolerates_unpriced_rows(tmp_path):
     """All-NaN edge columns (odds fetch failed for a league) must not crash the dashboard."""
     _seed(tmp_path)

@@ -535,6 +535,14 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
                 out[key] = (f"{int(r.actual_home_goals)}-{int(r.actual_away_goals)}", str(r.actual_outcome))
         return out
 
+    def _today_sast() -> str:
+        """Today's date in SAST. The deployed server runs in UTC, so plain
+        date.today() rolls over two hours before SAST midnight and would
+        hide today's (SAST) games in the 00:00-02:00 SAST window."""
+        from zoneinfo import ZoneInfo
+
+        return datetime.now(ZoneInfo("Africa/Johannesburg")).date().isoformat()
+
     def fixtures_payload(market: str = "all", outcome: str = "all") -> dict:
         df = _read_csv(clean_dir / "fixture_predictions.csv")
         if df.empty:
@@ -548,7 +556,7 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
         if "date" in df.columns:
             # Dashboard is "from today onward": hide stale rows from an earlier
             # press instead of showing yesterday's games as if current.
-            df = df[df["date"].astype(str).str.slice(0, 10) >= date.today().isoformat()]
+            df = df[df["date"].astype(str).str.slice(0, 10) >= _today_sast()]
             if df.empty:
                 return {}
         # Annotate finished games (settled in the ledger) with their FT score.
@@ -587,7 +595,7 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
         df = _read_csv(data_root / "today_unmodeled.csv")
         if df.empty or "date" not in df.columns or "competition" not in df.columns:
             return {}
-        df = df[df["date"].astype(str).str.slice(0, 10) == date.today().isoformat()]
+        df = df[df["date"].astype(str).str.slice(0, 10) == _today_sast()]
         if df.empty:
             return {}
         if "tier" in df.columns:
@@ -822,7 +830,7 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
         """
         actuals = _ledger_actuals()
         rows: list[dict] = []
-        start = (from_date or date.today().isoformat())[:10]
+        start = (from_date or _today_sast())[:10]
         end = (to_date or "")[:10] or None
         df = _read_csv(clean_dir / "fixture_predictions.csv")
         if not df.empty and "date" in df.columns:
@@ -873,6 +881,13 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
         market_filter = request.query_params.get("market", "all")
         outcome_filter = request.query_params.get("outcome", "all")
         grouped = fixtures_payload(market_filter, outcome_filter)
+        today_str = _today_sast()
+        # Today's modeled games get their own section at the top: inside the
+        # per-league cards they are just the first row, easy to miss.
+        modeled_today = [r for rows in grouped.values() for r in rows
+                         if str(r.get("date", ""))[:10] == today_str]
+        modeled_today.sort(key=lambda r: (str(r.get("time_sast") or r.get("time") or ""),
+                                          str(r.get("home", ""))))
         all_dates = [str(r["date"])[:10] for rows in grouped.values() for r in rows if r.get("date")]
         return templates.TemplateResponse(request, "index.html", {
             "request": request,
@@ -884,7 +899,8 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
             "analytics_enabled": analytics_on,
             "visitors": visitor_stats(root),
             "unmodeled_today": unmodeled_today_payload(),
-            "today_str": datetime.now().date().isoformat(),
+            "modeled_today": modeled_today,
+            "today_str": today_str,
             "next_fixture_date": min(all_dates) if all_dates else "",
             "league_names": LEAGUES,
             "models": model_chips(),
@@ -990,8 +1006,8 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
             n_legs = 4
         include_hybrid = request.query_params.get("hybrid", "1") not in ("0", "false", "off")
         # Page defaults to the next 7 days (today .. today+6) when no range is picked.
-        from_date = _parse_date_param(request.query_params.get("from_date"), date.today())
-        to_date = _parse_date_param(request.query_params.get("to_date"), date.today() + timedelta(days=6))
+        from_date = _parse_date_param(request.query_params.get("from_date"), date.fromisoformat(_today_sast()))
+        to_date = _parse_date_param(request.query_params.get("to_date"), date.fromisoformat(_today_sast()) + timedelta(days=6))
         result = build_multibets(upcoming_rows(include_hybrid, from_date, to_date),
                                  profile=profile, n_legs=n_legs)
         return templates.TemplateResponse(request, "multibets.html", {
@@ -1006,7 +1022,7 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
                       from_date: str = "", to_date: str = ""):
         result = build_multibets(upcoming_rows(hybrid, from_date or None, to_date or None),
                                  profile=profile, n_legs=legs)
-        result["from_date"] = (from_date or date.today().isoformat())[:10]
+        result["from_date"] = (from_date or _today_sast())[:10]
         result["to_date"] = (to_date or "")[:10] or None
         return result
 
