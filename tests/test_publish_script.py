@@ -7,8 +7,9 @@ ROOT = Path(__file__).parent.parent
 SCRIPT = ROOT / "scripts" / "publish_snapshot.sh"
 
 
-def test_publish_dry_run_prints_full_pipeline():
-    env = dict(os.environ, DRY_RUN="1")
+def test_publish_dry_run_prints_full_pipeline(tmp_path):
+    env = dict(os.environ, DRY_RUN="1",
+               AUTOMATION_LOCK=str(tmp_path / ".automation.lock"))
     proc = subprocess.run(["bash", str(SCRIPT)], cwd=ROOT, env=env,
                           capture_output=True, text=True, timeout=60)
     assert proc.returncode == 0, proc.stdout + proc.stderr

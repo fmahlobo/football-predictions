@@ -54,9 +54,12 @@ exec > >(tee -a "$LOG") 2>&1
 
 # Single-instance lock: a second concurrent run skips cleanly instead of
 # racing train-models/predict-fixtures (shared with any future daily job).
-exec 9>"logs/.automation.lock"
+# AUTOMATION_LOCK overrides the path (used by tests to avoid clashing with
+# a lock held by a parent automation process).
+LOCK_FILE="${AUTOMATION_LOCK:-logs/.automation.lock}"
+exec 9>"$LOCK_FILE"
 if ! flock -n 9; then
-  echo "SKIPPED $(date '+%F %T'): another automation run holds logs/.automation.lock"
+  echo "SKIPPED $(date '+%F %T'): another automation run holds $LOCK_FILE"
   exit 0
 fi
 

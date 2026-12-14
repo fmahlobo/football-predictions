@@ -17,9 +17,10 @@ cd "$(dirname "$0")/.." || exit 2
 DRY_RUN="${DRY_RUN:-0}"
 
 mkdir -p logs
-exec 9>"logs/.automation.lock"
+LOCK_FILE="${AUTOMATION_LOCK:-logs/.automation.lock}"
+exec 9>"$LOCK_FILE"
 if ! flock -n 9; then
-  echo "SKIPPED $(date '+%F %T'): another automation run holds logs/.automation.lock"
+  echo "SKIPPED $(date '+%F %T'): another automation run holds $LOCK_FILE"
   exit 0
 fi
 
