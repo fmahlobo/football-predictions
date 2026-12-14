@@ -101,8 +101,15 @@ every step with timings to `logs/overnight-<timestamp>.log`:
   (`ODDS_FETCH=0` to disable).
 - The settle step (`SETTLE=0` to disable) backfills results into
   `prediction_log.csv` and writes `clean-data/prediction_evaluation.csv`.
-- `UPDATE_SNAPSHOT=1` also refreshes the committed Vercel snapshot files
-  (off by default; publishing still needs commit + redeploy).
+- `UPDATE_SNAPSHOT=1` also refreshes the committed Vercel snapshot files.
+- Publishing is automated by `scripts/publish_snapshot.sh`: refresh
+  snapshot → refuse if unrelated files are dirty or HEAD is detached →
+  run the test suite → commit `snapshot/` + `prediction_log.csv` → push →
+  `vercel deploy --prod`. The weekly systemd service runs it as a second
+  `ExecStart`, so it only publishes after a fully successful overnight run.
+  Manual overrides: `DRY_RUN=1` (print commands), `RUN_TESTS=0` (skip the
+  test gate), `FORCE_DEPLOY=1` (deploy even with no snapshot changes).
+  Rollback: `git revert` the weekly snapshot commit and redeploy.
 
 ```bash
 DRY_RUN=1 scripts/overnight_run.sh            # preview exact commands
@@ -119,7 +126,8 @@ leagues and finalizes from all parts present.
 **Scheduled (systemd user timer):** `football-predictions-weekly.timer`
 runs the full overnight pipeline every **Monday 02:00** (`Persistent=true`
 — if the machine was off at 02:00, the missed run fires at next boot), with
-`ODDS_FETCH=1` and the API key from `.env`. Failures trigger a desktop
+`ODDS_FETCH=1`/`UPDATE_SNAPSHOT=1` and the API key from `.env`, followed by
+the automated publish step above. Failures trigger a desktop
 notification via `football-predictions-failure.service`. Runs are
 serialised with a shared `flock` (`logs/.automation.lock`); logs older
 than 30 days are pruned at startup. Inspect with
