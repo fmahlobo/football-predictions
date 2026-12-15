@@ -9,6 +9,7 @@ Use ``--fresh`` (backtest) to clear old parts before a run.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
@@ -42,8 +43,19 @@ def load_elo_tuning(path: Path) -> dict[str, FeatureConfig]:
     return out
 
 
-def _league_features(div: str, root: Path, cfg: FeatureConfig):
+def _league_features(div: str, root: Path, cfg: FeatureConfig, model_cfg: ModelConfig | None = None):
     played, fixtures = data_mod.split_played_fixtures(data_mod.load_league(div, root))
+    if model_cfg is not None and model_cfg.feature_set == "v4" and cfg.player_strength is None:
+        from .config import current_season_start_year
+        from .player_data import load_player_strength
+
+        known = {str(t) for t in set(played["homeTeam"]) | set(played["awayTeam"])}
+        if len(fixtures):
+            known |= {str(t) for t in set(fixtures["homeTeam"]) | set(fixtures["awayTeam"])}
+        years = range(2013, current_season_start_year() + 2)
+        strength = load_player_strength(div, root, known, years)
+        print(f"player strength: {len(strength)} team-seasons for {div}")
+        cfg = replace(cfg, player_strength=strength)
     features, ratings = build_features(played, cfg)
     return played, fixtures, features, ratings
 
@@ -131,7 +143,7 @@ def run_backtest(
         print(f"\n=== {div} ===")
         league_feature_cfg = elo_by_league.get(div, feature_cfg)
         try:
-            played, fixtures, features, ratings = _league_features(div, data_root, league_feature_cfg)
+            played, fixtures, features, ratings = _league_features(div, data_root, league_feature_cfg, model_cfg)
         except FileNotFoundError as exc:
             print(f"SKIP {div}: {exc}")
             missing.append(div)
@@ -182,7 +194,7 @@ def run_backtest(
 
 def _train_and_save(div: str, data_root: Path, models_dir: Path, model_cfg: ModelConfig,
                     feature_cfg: FeatureConfig) -> SavedLeagueModel:
-    _, _, features, ratings = _league_features(div, data_root, feature_cfg)
+    _, _, features, ratings = _league_features(div, data_root, feature_cfg, model_cfg)
     bundle = fit_models(features, model_cfg)
     saved = save_league_model(model_path(models_dir, div), div, bundle, ratings, features, feature_cfg)
     print(f"{div}: trained on {len(features)} matches through {saved.trained_through} -> {model_path(models_dir, div)}")

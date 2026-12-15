@@ -20,6 +20,15 @@ Refactored and bug-fixed from a single-file legacy script
 Features are strictly pre-match: Elo (K=20, home +65, season regression),
 last-5 form (points/GF), season points to date, rest days, oriented H2H.
 Bookmaker odds are **not** features in the baseline model; they are used as
+
+Player ratings were tested as feature set v4 (`player_data.py`: prior-season
+SofaScore minutes-weighted player ratings per team, centered per league,
+feeder-league fallback for promoted teams — leakage-safe by construction).
+The walk-forward gate (`scripts/player_feature_eval.py`, adopted v2 vs v4,
+25,212 out-of-sample predictions) **rejected** it: pooled 1X2 log-loss
+1.0307 → 1.0317 and accuracy 0.4852 → 0.4836. v4 stays available opt-in
+(`--feature-set v4`) but the adopted model remains v2; prior-season squad
+strength adds nothing beyond Elo/form/Poisson team strength.
 the benchmark (overround-normalised implied probabilities) and for
 post-hoc edge/value columns (`p_model × odds − 1`).
 

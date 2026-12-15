@@ -23,6 +23,9 @@ class FeatureConfig:
     elo_start: float = 1500.0
     elo_season_regression: float = 0.75  # fraction of (rating - start) kept over a season break
     form_n: int = 5
+    # Optional {(season_code, canonical_team): prior-season player strength}
+    # (centered SofaScore rating, see player_data.py). None -> all zeros.
+    player_strength: dict | None = None
 
 
 def _expected(ra: float, rb: float) -> float:
@@ -48,6 +51,7 @@ def build_features(df: pd.DataFrame, cfg: FeatureConfig = FeatureConfig()) -> tu
         "homeFormShots", "awayFormShots",
         "homeSeasonPoints", "awaySeasonPoints", "homeRestDays", "awayRestDays",
         "h2hCount", "homeWins_h2h", "awayWins_h2h", "draws_h2h",
+        "homePlayerStrength", "awayPlayerStrength",
     ]}
     current_season: str | None = None
 
@@ -90,6 +94,11 @@ def build_features(df: pd.DataFrame, cfg: FeatureConfig = FeatureConfig()) -> tu
         cols["homeWins_h2h"].append(int(wins.get(home, 0)))  # current home team's wins, any venue
         cols["awayWins_h2h"].append(int(wins.get(away, 0)))
         cols["draws_h2h"].append(int(h2h_draws.get(pair, 0)))
+        # Prior-season player strength only (keyed by season): no leakage
+        # from the current season's player data. Missing -> league mean (0).
+        _ps = cfg.player_strength or {}
+        cols["homePlayerStrength"].append(float(_ps.get((season, home), 0.0)))
+        cols["awayPlayerStrength"].append(float(_ps.get((season, away), 0.0)))
 
         # --- update state with this match (after the row is built) ---
         eh = _expected(rh + cfg.elo_home_adv, ra)
@@ -130,6 +139,7 @@ def build_features(df: pd.DataFrame, cfg: FeatureConfig = FeatureConfig()) -> tu
         out[name] = values
     out["eloDiff"] = out["homeElo"] - out["awayElo"]
     out["pointsDiff"] = out["homeSeasonPoints"] - out["awaySeasonPoints"]
+    out["playerStrengthDiff"] = out["homePlayerStrength"] - out["awayPlayerStrength"]
     out["btts"] = ((out["fullTimeHomeGoals"] > 0) & (out["fullTimeAwayGoals"] > 0)).astype(int)
     out["totalGoals"] = out["fullTimeHomeGoals"] + out["fullTimeAwayGoals"]
     if "homeCorners" in out.columns and "awayCorners" in out.columns:

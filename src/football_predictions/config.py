@@ -42,7 +42,14 @@ FEATURES_V3 = FEATURES_V2 + [
     "homeFormShots", "awayFormShots",
 ]
 
-FEATURE_SETS = {"v1": FEATURES, "v2": FEATURES_V2, "v3": FEATURES_V3}
+# Player-strength experiment: v2 + prior-season SofaScore player-rating
+# strength per team (see player_data.py). NOT adopted by default — the
+# walk-forward gate (scripts/player_feature_eval.py) decides.
+FEATURES_V4 = FEATURES_V2 + [
+    "homePlayerStrength", "awayPlayerStrength", "playerStrengthDiff",
+]
+
+FEATURE_SETS = {"v1": FEATURES, "v2": FEATURES_V2, "v3": FEATURES_V3, "v4": FEATURES_V4}
 
 CORNERS_LINES = [8.5, 9.5, 10.5, 11.5]
 

@@ -139,9 +139,13 @@ def build_fixture_features(home_team, away_team, match_date, features: pd.DataFr
         "homeRestDays": home_rest, "awayRestDays": away_rest,
         "h2hCount": int(home_wins + away_wins + draws),
         "homeWins_h2h": int(home_wins), "awayWins_h2h": int(away_wins), "draws_h2h": int(draws),
+        "homePlayerStrength": float((cfg.player_strength or {}).get((fixture_season, home_team), 0.0)),
+        "awayPlayerStrength": float((cfg.player_strength or {}).get((fixture_season, away_team), 0.0)),
     }
     row["pointsDiff"] = row["homeSeasonPoints"] - row["awaySeasonPoints"]
-    return pd.DataFrame([row])[["homeTeam", "awayTeam", "ah_line"] + FEATURES_V3]
+    row["playerStrengthDiff"] = row["homePlayerStrength"] - row["awayPlayerStrength"]
+    return pd.DataFrame([row])[["homeTeam", "awayTeam", "ah_line"] + FEATURES_V3
+                                + ["homePlayerStrength", "awayPlayerStrength", "playerStrengthDiff"]]
 
 
 def predict_fixture(bundle: ModelBundle, home_team, away_team, match_date,
