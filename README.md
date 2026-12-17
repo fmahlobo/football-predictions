@@ -24,11 +24,15 @@ Bookmaker odds are **not** features in the baseline model; they are used as
 Player ratings were tested as feature set v4 (`player_data.py`: prior-season
 SofaScore minutes-weighted player ratings per team, centered per league,
 feeder-league fallback for promoted teams — leakage-safe by construction).
-The walk-forward gate (`scripts/player_feature_eval.py`, adopted v2 vs v4,
-25,212 out-of-sample predictions) **rejected** it: pooled 1X2 log-loss
-1.0307 → 1.0317 and accuracy 0.4852 → 0.4836. v4 stays available opt-in
-(`--feature-set v4`) but the adopted model remains v2; prior-season squad
-strength adds nothing beyond Elo/form/Poisson team strength.
+The walk-forward gate (`scripts/player_feature_eval.py`, v2 vs v4) **rejected**
+it twice: 2026-12-15 pooled log-loss 1.0307 → 1.0317 (25,212 preds), and again
+2026-12-17 after coverage fixes (name aliases, feeder-league fallbacks,
+diff-only encoding; outputs in `clean-data/phase5/`) at 1.0314 → 1.0316
+(25,265 preds; accuracy slightly up 0.4848 → 0.4858, real gains in D1/I1
+offset by E0/SP1). Neither meets the predeclared adoption rule (log-loss
+gain ≥ 0.0015), so v4 remains opt-in (`--feature-set v4`) and the adopted
+model stays v2; the coverage fixes are retained as they also improve team
+name matching generally.
 the benchmark (overround-normalised implied probabilities) and for
 post-hoc edge/value columns (`p_model × odds − 1`).
 
