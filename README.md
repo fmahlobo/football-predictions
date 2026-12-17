@@ -132,6 +132,14 @@ per-league parts as it goes, so an interrupted run loses at most the
 current league; re-running with `FRESH=0` completes only the missing
 leagues and finalizes from all parts present.
 
+**Daily pipeline:** `scripts/daily_run.sh` runs the light chain every day —
+download (cached) → finalize → fetch fixtures → predict → settle →
+snapshot refresh → publish (same test-gated commit/push/deploy as the
+weekly publish). It skips backtest/train, which stay on the weekly cycle.
+Scheduled by `daily-predictions.timer` at **09:00 SAST** (`Persistent=true`);
+`PUBLISH_SNAPSHOT=0` runs it local-only. The weekly `overnight_run.sh`
+remains the model-retraining path (Mondays 02:00).
+
 **Scheduled (systemd user timer):** `football-predictions-weekly.timer`
 runs the full overnight pipeline every **Monday 02:00** (`Persistent=true`
 — if the machine was off at 02:00, the missed run fires at next boot), with
