@@ -127,6 +127,21 @@ def build_ratings(data_root: Path, half_life_days: float = 730.0,
                 team_ratings[team] = (code,
                                       float(np.clip(att, -_RATING_CLAMP, _RATING_CLAMP)),
                                       float(np.clip(dfn, -_RATING_CLAMP, _RATING_CLAMP)))
+    # SofaScore-derived ratings for countries football-data lacks (see
+    # sofascore_pool): only fill teams the pool does not already cover.
+    # Failures degrade silently to pool-only ratings.
+    try:
+        from .sofascore_pool import load_sofascore_ratings
+
+        known = set(team_ratings)
+        for raw, (code, att, dfn) in load_sofascore_ratings(Path(data_root)).items():
+            canon, status, _ = canonical_team(raw, known)
+            key = canon if status in ("exact", "alias") else raw
+            if key not in team_ratings:
+                team_ratings[key] = (code, float(att), float(dfn))
+                known.add(key)
+    except Exception as exc:
+        print(f"  ! SofaScore pool ratings unavailable ({exc}) — continuing without")
     return {
         "team_ratings": team_ratings,
         "league_models": league_models,

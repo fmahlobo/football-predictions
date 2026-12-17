@@ -107,6 +107,10 @@ TEAM_ALIASES = {
     "jagiellonia bialystok": "Jagiellonia", "jagiellonia białystok": "Jagiellonia",
     "ofi": "OFI Crete", "olympiacos": "Olympiakos",
     "universitatea craiova": "Craiova", "pafos fc": "AE Pafos",
+    # SofaScore pool spellings vs Guardian names (verified 2026-12-17):
+    "borac": "FK Borac Banja Luka", "inter d'escaldes": "Inter Club d'Escaldes",
+    "hajduk split": "HNK Hajduk Split", "red star belgrade": "FK Crvena zvezda",
+    "fc kairat": "FC Kairat Almaty",
 }
 
 HEADER_ALIASES = {
