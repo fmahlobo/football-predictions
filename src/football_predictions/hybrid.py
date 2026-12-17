@@ -284,3 +284,25 @@ def ledger_rows_from_hybrid(hybrid_df: pd.DataFrame) -> pd.DataFrame:
             "odds_median_a": getattr(r, "odds_median_a", np.nan),
         })
     return pd.DataFrame(rows)
+
+
+def enrich_today_unmodeled(today_df: pd.DataFrame, data_root: Path, unmodeled_path: Path,
+                           odds_client=None, ledger_path: Path | None = None
+                           ) -> tuple[pd.DataFrame, int, int]:
+    """Hybrid predictions for today's unmodeled games: enrich the rows,
+    rewrite the dashboard CSV with the new columns, and append ledger rows.
+
+    Shared by the dashboard fetch+predict job and the CLI fetch-fixtures
+    command (used by the daily/weekly scripts) so both paths predict
+    identically — previously the CLI only wrote a plain listing, leaving
+    today's cup/European games without probabilities.
+    Returns (enriched, appended, skipped_log).
+    """
+    from .prediction_log import append_predictions
+
+    enriched = hybrid_predictions_for_fixtures(today_df, Path(data_root), odds_client=odds_client)
+    cols = list(today_df.columns) + [c for c in enriched.columns if c not in today_df.columns]
+    enriched[cols].to_csv(unmodeled_path, index=False)
+    ledger_p = Path(ledger_path) if ledger_path else Path(data_root).parent / "prediction_log.csv"
+    appended, skipped_log = append_predictions(ledger_rows_from_hybrid(enriched), ledger_p)
+    return enriched, appended, skipped_log

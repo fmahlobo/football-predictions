@@ -258,18 +258,15 @@ def _run_fetch_predict(data_root: Path, models_dir: Path, clean_dir: Path,
         if not len(today_df):
             return
         try:
-            from .hybrid import hybrid_predictions_for_fixtures, ledger_rows_from_hybrid
-            from .prediction_log import append_predictions as _append_predictions
+            from .hybrid import enrich_today_unmodeled
 
-            enriched = hybrid_predictions_for_fixtures(today_df, data_root, odds_client=OddsClient())
-            cols = list(today_df.columns) + [c for c in enriched.columns if c not in today_df.columns]
-            enriched[cols].to_csv(unmodeled_path, index=False)
+            ledger_p = Path(data_root).parent / "prediction_log.csv"
+            enriched, appended, skipped_log = enrich_today_unmodeled(
+                today_df, data_root, unmodeled_path, odds_client=OddsClient(), ledger_path=ledger_p)
             tier_counts = enriched["tier"].value_counts().to_dict() if "tier" in enriched.columns else {}
             print(f"hybrid predictions for {press_day}: {len(enriched)} games "
                   f"(Tier A {tier_counts.get('A', 0)}, B {tier_counts.get('B', 0)}, C {tier_counts.get('C', 0)}) "
                   f"-> {unmodeled_path}", flush=True)
-            ledger_p = Path(data_root).parent / "prediction_log.csv"
-            appended, skipped_log = _append_predictions(ledger_rows_from_hybrid(enriched), ledger_p)
             print(f"prediction log: +{appended} hybrid row(s), {skipped_log} skipped "
                   f"(duplicate/late) -> {ledger_p}", flush=True)
         except Exception:

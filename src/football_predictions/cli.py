@@ -204,8 +204,29 @@ def main(argv: list[str] | None = None) -> int:
             skipped = gstats.get("skipped_fixtures")
             unmodeled_path = write_today_unmodeled_csv(skipped, start_used,
                                                        Path(args.out).with_name("today_unmodeled.csv"))
-            print(f"also fetched {len(filter_today_unmodeled(skipped, start_used))} game(s) on {start_used} "
-                  f"in unmodeled competitions -> {unmodeled_path} (listed on dashboard, not predicted)")
+            today_df = filter_today_unmodeled(skipped, start_used)
+            print(f"also fetched {len(today_df)} game(s) on {start_used} "
+                  f"in unmodeled competitions -> {unmodeled_path}")
+            if len(today_df):
+                # Same hybrid enrichment as the dashboard fetch+predict job:
+                # today's cup/European games get (experimental) probabilities
+                # and ledger rows, not just a listing.
+                try:
+                    from .hybrid import enrich_today_unmodeled
+                    from .odds_api import OddsClient
+
+                    data_root = Path(args.out).parent
+                    enriched, appended, skipped_log = enrich_today_unmodeled(
+                        today_df, data_root, unmodeled_path, odds_client=OddsClient())
+                    tier_counts = enriched["tier"].value_counts().to_dict() if "tier" in enriched.columns else {}
+                    print(f"hybrid predictions for {start_used}: {len(enriched)} games "
+                          f"(Tier A {tier_counts.get('A', 0)}, B {tier_counts.get('B', 0)}, "
+                          f"C {tier_counts.get('C', 0)}) -> {unmodeled_path}")
+                    print(f"prediction log: +{appended} hybrid row(s), {skipped_log} skipped "
+                          f"(duplicate/late) -> {data_root.parent / 'prediction_log.csv'}")
+                except Exception as exc:
+                    print(f"  ! hybrid predictions failed ({exc}) — today's games remain "
+                          f"listed without probabilities")
         for code, n in fixtures.groupby("league").size().items():
             print(f"  {code}: {n}")
         return 0
