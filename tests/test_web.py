@@ -388,6 +388,15 @@ def test_dashboard_today_section_lists_todays_modeled_games(tmp_path):
     assert page.text.index("TodayModeled") < page.text.index("Premier League (E0")
 
 
+def test_dashboard_past_summary_always_visible(client):
+    """Past-prediction stats sit on the dashboard itself — no button/form needed."""
+    r = client.get("/")
+    assert r.status_code == 200
+    assert "Past predictions — summary" in r.text
+    # Seeded ledger: 1 modeled prediction, settled, predicted H and result H.
+    assert "1 settled" in r.text and "100.0%" in r.text and "Modeled leagues" in r.text
+
+
 def test_dashboard_tolerates_unpriced_rows(tmp_path):
     """All-NaN edge columns (odds fetch failed for a league) must not crash the dashboard."""
     _seed(tmp_path)

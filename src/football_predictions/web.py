@@ -617,6 +617,43 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
             grouped[str(comp)] = _records(g)
         return grouped
 
+    def past_summary_payload() -> dict:
+        """Statistical summary of past (settled) predictions from the live
+        ledger, for the always-visible dashboard card. Metrics are computed
+        over settled rows only; pending kickoffs count as predicted/unsettled.
+        """
+        from .prediction_log import evaluate_ledger
+
+        def _f(v):
+            try:
+                return float(v) if pd.notna(v) else None
+            except (TypeError, ValueError):
+                return None
+
+        labels = {"modeled": "Modeled leagues", "A": "Hybrid A", "B": "Hybrid B",
+                  "C": "Hybrid C (no prediction)"}
+        order = {"modeled": 0, "A": 1, "B": 2, "C": 3}
+        summary = evaluate_ledger(root / "prediction_log.csv")
+        all_row = summary[(summary["scope"] == "ALL")].iloc[0] if len(summary) else {}
+        tiers = []
+        for r in summary[summary["scope"] == "tier"].itertuples():
+            tiers.append({
+                "tier": str(r.tier), "label": labels.get(str(r.tier), str(r.tier)),
+                "n_predictions": int(r.n_predictions), "n_settled": int(r.n_settled),
+                "accuracy": _f(r.accuracy), "logloss": _f(r.logloss_model),
+                "rps": _f(r.rps), "btts_logloss": _f(r.btts_logloss),
+            })
+        tiers.sort(key=lambda t: (order.get(t["tier"], 99), t["tier"]))
+        return {
+            "n_predictions": int(all_row.get("n_predictions", 0)) if len(all_row) else 0,
+            "n_settled": int(all_row.get("n_settled", 0)) if len(all_row) else 0,
+            "accuracy": _f(all_row.get("accuracy")),
+            "logloss": _f(all_row.get("logloss_model")),
+            "rps": _f(all_row.get("rps")),
+            "btts_logloss": _f(all_row.get("btts_logloss")),
+            "tiers": tiers,
+        }
+
     def model_chips() -> list[dict]:
         chips = []
         for path in sorted(models_dir.glob("*.joblib")):
@@ -896,6 +933,7 @@ def create_app(root: Path | None = None, clean_dir: Path | None = None, data_roo
             "analytics_enabled": analytics_on,
             "visitors": visitor_stats(root),
             "unmodeled_today": unmodeled_today_payload(),
+            "past_summary": past_summary_payload(),
             "modeled_today": modeled_today,
             "today_str": today_str,
             "next_fixture_date": min(all_dates) if all_dates else "",

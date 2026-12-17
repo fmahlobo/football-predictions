@@ -4,6 +4,37 @@
 {% if error %}<div class="err">{{ error }}</div>{% endif %}
 {% if next_fixture_date and next_fixture_date > today_str %}<div class="card">No modeled-league fixtures today ({{ today_str }}) — next matches {{ next_fixture_date }}. Today's cup/European fixtures are not modeled and are skipped by the fetcher.</div>{% endif %}
 
+{% if past_summary %}
+<div class="card">
+  <h2>Past predictions — summary</h2>
+  <p class="muted">Live prediction ledger, settled against actual results:
+    <strong>{{ past_summary.n_settled }} settled</strong> of {{ past_summary.n_predictions }} recorded predictions
+    (pending kickoffs excluded). Log-loss/RPS/BTTS computed on settled rows only.
+    Every match prediction vs result: <a href="/history">History →</a></p>
+  <table>
+    <tr><th scope="col">Scope</th><th scope="col">Predicted</th><th scope="col">Settled</th><th scope="col">1X2 accuracy</th><th scope="col">Log-loss</th><th scope="col">RPS</th><th scope="col">BTTS log-loss</th></tr>
+    <tr>
+      <td><strong>All predictions</strong></td>
+      <td>{{ past_summary.n_predictions }}</td><td>{{ past_summary.n_settled }}</td>
+      <td>{% if past_summary.accuracy is not none %}{{ (past_summary.accuracy * 100) | round(1) }}%{% else %}—{% endif %}</td>
+      <td>{% if past_summary.logloss is not none %}{{ past_summary.logloss | round(4) }}{% else %}—{% endif %}</td>
+      <td>{% if past_summary.rps is not none %}{{ past_summary.rps | round(4) }}{% else %}—{% endif %}</td>
+      <td>{% if past_summary.btts_logloss is not none %}{{ past_summary.btts_logloss | round(4) }}{% else %}—{% endif %}</td>
+    </tr>
+    {% for t in past_summary.tiers %}
+    <tr>
+      <td>{{ t.label }}</td>
+      <td>{{ t.n_predictions }}</td><td>{{ t.n_settled }}</td>
+      <td>{% if t.accuracy is not none %}{{ (t.accuracy * 100) | round(1) }}%{% else %}—{% endif %}</td>
+      <td>{% if t.logloss is not none %}{{ t.logloss | round(4) }}{% else %}—{% endif %}</td>
+      <td>{% if t.rps is not none %}{{ t.rps | round(4) }}{% else %}—{% endif %}</td>
+      <td>{% if t.btts_logloss is not none %}{{ t.btts_logloss | round(4) }}{% else %}—{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+
 <div class="card">
   <h2>Jobs</h2>
   {% if jobs_enabled %}
