@@ -19,6 +19,7 @@ dfn = log(ga_per_match / league_avg), shrunk toward 0 for small samples.
 
 from __future__ import annotations
 
+import os
 import time
 from pathlib import Path
 
@@ -155,18 +156,22 @@ def load_sofascore_ratings(data_root: Path) -> dict[str, tuple[str, float, float
 
     Uses cached standings when present (any cached seasons); fetches the
     latest N_SEASONS seasons per league only when a league has <3 cached
-    seasons. Per-league failures degrade to that league's cache (possibly
-    empty) — never raises.
+    seasons AND fetching is enabled: either the cache directory already
+    exists (a previously fetched pool) or SOFASCORE_POOL_FETCH=1. This
+    keeps tests and fresh checkouts offline/fast (pool-only ratings) while
+    the daily/weekly services opt in via env. Per-league failures degrade
+    to that league's cache (possibly empty) — never raises.
     """
     data_root = Path(data_root)
+    cache_dir = data_root / "sofascore-standings"
+    fetch_missing = os.environ.get("SOFASCORE_POOL_FETCH") == "1" or cache_dir.exists()
     frames: list[tuple[str, int, pd.DataFrame, float]] = []
     for code in TOURNAMENTS:
         cached_years = sorted(
-            int(p.stem.split("-")[1]) for p in
-            (data_root / "sofascore-standings").glob(f"{code}-*.csv")
-            if p.stem.split("-")[1].isdigit()) if (data_root / "sofascore-standings").exists() else []
+            int(p.stem.split("-")[1]) for p in cache_dir.glob(f"{code}-*.csv")
+            if p.stem.split("-")[1].isdigit()) if cache_dir.exists() else []
         years = cached_years
-        if len(years) < 3:
+        if len(years) < 3 and fetch_missing:
             try:
                 smap = season_id_map(code)
                 years = sorted(smap)[-N_SEASONS:]
