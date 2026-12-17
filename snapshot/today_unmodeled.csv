@@ -1,21 +1,21 @@
-date,competition,home,away,time
-2026-12-17,Carabao Cup,Fleetwood,Everton,20:00
-2026-12-17,Conference League,AE Pafos,Hearts,20:00
-2026-12-17,Conference League,Ajax,Getafe,20:00
-2026-12-17,Conference League,Atalanta,Mjallby AIF,20:00
-2026-12-17,Conference League,Borac,Riga FC,20:00
-2026-12-17,Conference League,CSKA Sofia,Thun,20:00
-2026-12-17,Conference League,FK Kauno Zalgiris,Freiburg,20:00
-2026-12-17,Conference League,Gent,Brann,20:00
-2026-12-17,Conference League,Inter D'Escaldes,AGF,20:00
-2026-12-17,Conference League,Jablonec,Iberia 1999,20:00
-2026-12-17,Conference League,Lugano,Sint-Truiden,20:00
-2026-12-17,Conference League,Midtjylland,Hajduk Split,20:00
-2026-12-17,Conference League,Monaco,Lincoln Red Imps,20:00
-2026-12-17,Conference League,Nordsjaelland,KuPS,20:00
-2026-12-17,Conference League,Panathinaikos,Brighton,20:00
-2026-12-17,Conference League,Red Star Belgrade,Trabzonspor,20:00
-2026-12-17,Conference League,SC Braga,KF Egnatia,20:00
-2026-12-17,Conference League,Twente,FC Kairat,20:00
-2026-12-17,Conference League,Universitatea Craiova,Copenhagen,20:00
-2026-12-17,League Two,Crewe,Salford City,20:00
+date,competition,home,away,time,tier,home_league,away_league,home_canonical,away_canonical,lambda_home,lambda_away,pH,pD,pA,model_pH,model_pD,model_pA,market_pH,market_pD,market_pA,pred_1x2,conf_1x2,p_btts,top_score_1,p_top_score_1,exp_total_goals,exp_goals_home,exp_goals_away,probs_source,odds_median_h,odds_median_d,odds_median_a
+2026-12-17,Carabao Cup,Fleetwood,Everton,20:00,A,E2,E0,Fleetwood Town,Everton,1.2004096495882346,1.426267714583645,0.31261041396754463,0.26964826925672536,0.41774131677573006,0.31261041396754463,0.26964826925672536,0.41774131677573006,,,,A,0.41774131677573006,0.5356827886553603,1-1,0.12845582041922476,2.6266734566688723,1.2004090308172162,1.4262644258516561,model,,,
+2026-12-17,Conference League,AE Pafos,Hearts,20:00,C,,SC0,AE Pafos,Hearts,,,,,,,,,,,,,,,,,,,,none,,,
+2026-12-17,Conference League,Ajax,Getafe,20:00,A,N1,SP1,Ajax,Getafe,2.37656338018162,0.6484010400488784,0.7329152626923146,0.17014055528032146,0.09694418202736403,0.7563683084054341,0.16327070207219171,0.08036098952237414,0.6781914893617021,0.18617021276595747,0.1356382978723404,H,0.7329152626923146,0.4356112041169394,2-0,0.13713887633436722,3.024614820832646,2.3762137820109825,0.6484010388216633,model+market,1.4,5.1,7.0
+2026-12-17,Conference League,Atalanta,Mjallby AIF,20:00,B,I1,SWE,Atalanta,Mjallby,1.7853083952038806,1.3836163793081153,0.5748935321899107,0.20187674452459026,0.22322972328549914,0.46643992613483953,0.23845539065401852,0.29510468321114197,0.8279519463184098,0.11652657022259101,0.055521483458999245,H,0.5748935321899107,0.6275243644093506,1-1,0.10776018619009528,3.1688951691208467,1.7852812474215591,1.3836139216992875,model+market,1.14,8.1,17.0
+2026-12-17,Conference League,Borac,Riga FC,20:00,C,,,Borac,Riga FC,,,,,,,,,,,,,,,,,,,,none,,,
+2026-12-17,Conference League,CSKA Sofia,Thun,20:00,C,,SWZ,CSKA Sofia,Thun,,,,,,,,,,,,,,,,,,,,none,,,
+2026-12-17,Conference League,FK Kauno Zalgiris,Freiburg,20:00,C,,D1,FK Kauno Zalgiris,Freiburg,,,,,,,,,,,,,,,,,,,,none,,,
+2026-12-17,Conference League,Gent,Brann,20:00,B,B1,NOR,Gent,Brann,1.8105161617470968,1.7484663685214572,0.43432504753233764,0.2338590005824509,0.3318159518852115,0.39892880480053344,0.22739743014233793,0.37367376505712874,0.5169162805732141,0.24893599827604787,0.2341477211507381,H,0.43432504753233764,0.6942331864160803,1-1,0.09349540109560049,3.5589292505032963,1.8104852753189844,1.7484439751843117,model+market,1.83,3.8,4.04
+2026-12-17,Conference League,Inter D'Escaldes,AGF,20:00,C,,DNK,Inter D'Escaldes,Aarhus,,,,,,,,,,,,,,,,,,,,none,,,
+2026-12-17,Conference League,Jablonec,Iberia 1999,20:00,C,,,Jablonec,Iberia 1999,,,,,,,,,,,,,,,,,,,,none,,,
+2026-12-17,Conference League,Lugano,Sint-Truiden,20:00,B,SWZ,B1,Lugano,St Truiden,2.3888570643576292,1.244546205545492,0.56426570157255,0.21219824072251475,0.22353605770493534,0.6243501017143673,0.1926204912491103,0.18302940703652243,0.4240687679083095,0.25787965616045844,0.3180515759312321,H,0.56426570157255,0.6495611041133986,2-1,0.09384526052472181,3.6330368959619914,2.3884915711788297,1.2445453247831615,model+market,2.25,3.7,3.0
+2026-12-17,Conference League,Midtjylland,Hajduk Split,20:00,C,DNK,,Midtjylland,Hajduk Split,,,,,,,,,,,,,,,,,,,,none,,,
+2026-12-17,Conference League,Monaco,Lincoln Red Imps,20:00,C,F1,,Monaco,Lincoln Red Imps,,,,,,,,,,,,,,,,,,,,none,,,
+2026-12-17,Conference League,Nordsjaelland,KuPS,20:00,B,DNK,FIN,Nordsjaelland,KuPS,1.3823810371756038,1.6166191126825369,0.32379223582705435,0.2495967677571945,0.4266109964157512,0.32379223582705435,0.2495967677571945,0.4266109964157512,,,,A,0.4266109964157512,0.6044604546205757,1-1,0.11554773289296558,2.9989869279388675,1.3823786005878087,1.6166083273510587,model,,,
+2026-12-17,Conference League,Panathinaikos,Brighton,20:00,B,G1,E0,Panathinaikos,Brighton,1.9896002396880372,1.0098795617101421,0.4865039630016824,0.23083407598647193,0.28266196101184565,0.5973872001089923,0.22043028901433934,0.1821825108766684,0.22777640975129282,0.255109578921448,0.5171140113272593,H,0.4865039630016824,0.5525494098286303,1-1,0.10383789937021264,2.9994068122870257,1.9895273624220606,1.0098794498649648,model+market,4.2,3.75,1.85
+2026-12-17,Conference League,Red Star Belgrade,Trabzonspor,20:00,C,,T1,Red Star Belgrade,Trabzonspor,,,,,,,,,,,,,,,,,,,,none,,,
+2026-12-17,Conference League,SC Braga,KF Egnatia,20:00,C,P1,,Sp Braga,KF Egnatia,,,,,,,,,,,,,,,,,,,,none,,,
+2026-12-17,Conference League,Twente,FC Kairat,20:00,C,N1,,Twente,FC Kairat,,,,,,,,,,,,,,,,,,,,none,,,
+2026-12-17,Conference League,Universitatea Craiova,Copenhagen,20:00,C,,DNK,Universitatea Craiova,FC Copenhagen,,,,,,,,,,,,,,,,,,,,none,,,
+2026-12-17,League Two,Crewe,Salford City,20:00,C,E2,,Crewe,Salford City,,,,,,,,,,,,,,,,,,,,none,,,
