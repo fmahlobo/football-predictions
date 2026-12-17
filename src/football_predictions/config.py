@@ -44,9 +44,11 @@ FEATURES_V3 = FEATURES_V2 + [
 
 # Player-strength experiment: v2 + prior-season SofaScore player-rating
 # strength per team (see player_data.py). NOT adopted by default — the
-# walk-forward gate (scripts/player_feature_eval.py) decides.
+# walk-forward gate (scripts/player_feature_eval.py) decides. Diff-only
+# encoding (2026-12-17 diagnosis: absolute home/away columns were collinear
+# noise next to Elo; the diff is the actual signal).
 FEATURES_V4 = FEATURES_V2 + [
-    "homePlayerStrength", "awayPlayerStrength", "playerStrengthDiff",
+    "playerStrengthDiff",
 ]
 
 FEATURE_SETS = {"v1": FEATURES, "v2": FEATURES_V2, "v3": FEATURES_V3, "v4": FEATURES_V4}

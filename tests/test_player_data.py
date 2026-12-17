@@ -49,6 +49,22 @@ def _matches():
     return pd.DataFrame(rows)
 
 
+def test_sofascore_name_aliases_resolve():
+    """Coverage-audit aliases: SofaScore spellings must map to football-data names."""
+    from football_predictions.fixture_ingestion import canonical_team
+
+    cases = {
+        "Olympique de Marseille": "Marseille", "LOSC Lille": "Lille",
+        "Bayer 04 Leverkusen": "Leverkusen", "1. FC Union Berlin": "Union Berlin",
+        "Royale Union Saint-Gilloise": "St. Gilloise", "Deportivo Alavés": "Alaves",
+        "Hamburger SV": "Hamburg", "AJ Auxerre": "Auxerre",
+    }
+    known = set(cases.values())
+    for raw, expected in cases.items():
+        canon, status, _ = canonical_team(raw, known)
+        assert status in ("exact", "alias") and canon == expected, (raw, canon, status)
+
+
 def test_build_features_player_strength_is_prior_season_keyed():
     # Strength is keyed by the match's own season code with values computed
     # from the PRIOR season upstream; here we just verify the lookup shape:

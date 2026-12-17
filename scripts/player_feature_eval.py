@@ -8,8 +8,10 @@ stays available behind feature_set='v4').
 
 Usage: uv run python scripts/player_feature_eval.py [--leagues E0,SP1]
        [--from-season 2122]
-Outputs land in /tmp/opencode/player-eval-{v2,v4} (production clean-data
-is not touched). Requires cached/downloaded soccer-data for the window.
+Outputs land in clean-data/phase5/player-eval-{v2,v4} so they persist
+(unlike /tmp, which was cleaned and lost the 2026-12-15 gate outputs);
+production clean-data outputs are not touched. Requires
+cached/downloaded soccer-data for the window.
 """
 
 from __future__ import annotations
@@ -24,7 +26,7 @@ from football_predictions.models import ModelConfig
 from football_predictions.pipeline import run_backtest
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE = Path("/tmp/opencode")
+BASE = ROOT / "clean-data" / "phase5"
 ADOPT_LOGLOSS_GAIN = 0.0015
 MAX_ACC_DROP = 0.002
 

@@ -31,12 +31,19 @@ from .fixture_ingestion import canonical_team
 # a mirror of the same API that does not share that throttle. Override with
 # SOFASCORE_HOST=www.sofascore.com if the mirror ever goes away.
 API_BASE = f"https://{os.environ.get('SOFASCORE_HOST', 'api.sofavpn.com')}/api/v1"
-# SofaScore unique-tournament ids for the modeled divisions.
+# SofaScore unique-tournament ids for the modeled divisions plus feeder
+# leagues used for promoted teams (E3 League Two, SP2, D2, F2, B2 Challenger).
 TOURNAMENT_IDS = {
     "E0": 17, "E1": 18, "E2": 24, "SP1": 8, "D1": 35,
     "I1": 23, "F1": 34, "N1": 37, "B1": 38, "P1": 238,
+    "E3": 25, "SP2": 54, "D2": 44, "F2": 182, "B2": 9,
 }
-FEEDER = {"E0": "E1", "E1": "E2"}
+# Fallback divisions for promoted teams (prior-season strength often lives
+# in the feeder league; E2 also falls back to E1 for relegated clubs).
+FEEDER_CHAIN: dict[str, list[str]] = {
+    "E0": ["E1"], "E1": ["E2"], "E2": ["E3", "E1"],
+    "SP1": ["SP2"], "D1": ["D2"], "F1": ["F2"], "B1": ["B2"],
+}
 MIN_MINUTES = 450          # ~5 full matches: enough signal, excludes cameos
 FIRST_RATING_SEASON = 2019  # season start year; ratings are null before this
 FIELDS = "rating,minutesPlayed,appearances,goals,assists,expectedGoals,expectedAssists"
@@ -206,8 +213,7 @@ def load_player_strength(div: str, data_root: Path, known_teams: set[str],
         if prior < FIRST_RATING_SEASON:
             continue
         table = table_for(div, prior)
-        feeder = FEEDER.get(div)
-        if feeder:
+        for feeder in FEEDER_CHAIN.get(div, []):
             ftable = table_for(feeder, prior)
             for team in sorted(known_teams):
                 if team not in table and team in ftable:

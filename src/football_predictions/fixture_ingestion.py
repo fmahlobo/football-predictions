@@ -111,6 +111,24 @@ TEAM_ALIASES = {
     "borac": "FK Borac Banja Luka", "inter d'escaldes": "Inter Club d'Escaldes",
     "hajduk split": "HNK Hajduk Split", "red star belgrade": "FK Crvena zvezda",
     "fc kairat": "FC Kairat Almaty",
+    # SofaScore player-data spellings vs football-data names (coverage audit
+    # 2026-12-17: these drove F1/D1/B1 both-covered rates to 14-26%):
+    "aj auxerre": "Auxerre", "clermont foot": "Clermont", "losc lille": "Lille",
+    "ogc nice": "Nice", "olympique lyonnais": "Lyon",
+    "olympique de marseille": "Marseille", "rc strasbourg": "Strasbourg",
+    "stade brestois": "Brest", "stade rennais": "Rennes", "stade de reims": "Reims",
+    "saint-etienne": "St Etienne",
+    "1. fc heidenheim": "Heidenheim", "1. fc union berlin": "Union Berlin",
+    "1. fsv mainz 05": "Mainz", "bayer 04 leverkusen": "Leverkusen",
+    "borussia m'gladbach": "M'gladbach", "darmstadt 98": "Darmstadt",
+    "fc st. pauli": "St Pauli", "vfl bochum 1848": "Bochum",
+    "vfl wolfsburg": "Wolfsburg", "hamburger sv": "Hamburg",
+    "club brugge kv": "Club Brugge", "fcv dender": "Dender",
+    "k. beerschot v.a": "Beerschot VA", "kas eupen": "Eupen",
+    "rc sporting charleroi": "Charleroi", "royale union saint-gilloise": "St. Gilloise",
+    "sv zulte waregem": "Waregem", "sint-truidense vv": "St Truiden",
+    "deportivo alaves": "Alaves", "real valladolid": "Valladolid",
+    "ud las palmas": "Las Palmas",
 }
 
 HEADER_ALIASES = {
