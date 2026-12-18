@@ -1,8 +1,8 @@
 league,market,model,metric,value,n
-B1,1X2,gbm,accuracy,0.49069003285870755,1826
-B1,1X2,gbm,log_loss,1.0171086280679582,1826
-B1,1X2,gbm,brier_multiclass,0.6093589238893443,1826
-B1,1X2,gbm,rps,0.4261792820021505,1826
+B1,1X2,gbm,accuracy,0.46823658269441404,1826
+B1,1X2,gbm,log_loss,1.0462265758841345,1826
+B1,1X2,gbm,brier_multiclass,0.6296255779924123,1826
+B1,1X2,gbm,rps,0.4439837557250554,1826
 B1,1X2,poisson,accuracy,0.4819277108433735,1826
 B1,1X2,poisson,log_loss,1.0224537892493355,1826
 B1,1X2,poisson,brier_multiclass,0.6133034565127907,1826
@@ -11,14 +11,14 @@ B1,1X2,market_avg_mixed,accuracy,0.531763417305586,1826
 B1,1X2,market_avg_mixed,log_loss,0.9781323050138435,1826
 B1,1X2,market_avg_mixed,brier_multiclass,0.5816002055078808,1826
 B1,1X2,market_avg_mixed,rps,0.3999780560944143,1826
-B1,BTTS,gbm,accuracy,0.5394304490690033,1826
-B1,BTTS,gbm,log_loss,0.6904321512110272,1826
-B1,BTTS,gbm,brier,0.24863207315456648,1826
+B1,BTTS,gbm,accuracy,0.547645125958379,1826
+B1,BTTS,gbm,log_loss,0.6918319282637315,1826
+B1,BTTS,gbm,brier,0.24929703647556417,1826
 B1,BTTS,poisson,accuracy,0.5257393209200438,1826
 B1,BTTS,poisson,log_loss,0.6964976452976332,1826
 B1,BTTS,poisson,brier,0.2512202864241554,1826
-B1,total_goals,regressor,mae,1.3962636095632666,1826
-B1,total_goals,regressor,rmse,1.7483182176418,1826
+B1,total_goals,regressor,mae,1.4041534541807437,1826
+B1,total_goals,regressor,rmse,1.7565505399053525,1826
 B1,total_goals,poisson,mae,1.3562813657462172,1826
 B1,total_goals,poisson,rmse,1.699971861654452,1826
 B1,O/U 0.5,poisson_matrix,accuracy,0.9414019715224534,1826
@@ -27,18 +27,18 @@ B1,O/U 0.5,poisson_matrix,brier,0.05558990153090733,1826
 B1,O/U 1.5,poisson_matrix,accuracy,0.7825848849945235,1826
 B1,O/U 1.5,poisson_matrix,log_loss,0.524462892457744,1826
 B1,O/U 1.5,poisson_matrix,brier,0.16985451809532962,1826
-B1,O/U 1.5,regressor_poisson_cdf,log_loss,0.5310194430228339,1826
-B1,O/U 1.5,regressor_poisson_cdf,brier,0.17259116603154828,1826
+B1,O/U 1.5,regressor_poisson_cdf,log_loss,0.534753411098609,1826
+B1,O/U 1.5,regressor_poisson_cdf,brier,0.17390937955893657,1826
 B1,O/U 2.5,poisson_matrix,accuracy,0.5481927710843374,1826
 B1,O/U 2.5,poisson_matrix,log_loss,0.6942903804653388,1826
 B1,O/U 2.5,poisson_matrix,brier,0.24968395875410548,1826
-B1,O/U 2.5,regressor_poisson_cdf,log_loss,0.7062516617300929,1826
-B1,O/U 2.5,regressor_poisson_cdf,brier,0.2558078954079374,1826
+B1,O/U 2.5,regressor_poisson_cdf,log_loss,0.7118261750340784,1826
+B1,O/U 2.5,regressor_poisson_cdf,brier,0.25833693870426394,1826
 B1,O/U 3.5,poisson_matrix,accuracy,0.6681270536692223,1826
 B1,O/U 3.5,poisson_matrix,log_loss,0.6364564040004359,1826
 B1,O/U 3.5,poisson_matrix,brier,0.22152264633551008,1826
-B1,O/U 3.5,regressor_poisson_cdf,log_loss,0.6598547773516522,1826
-B1,O/U 3.5,regressor_poisson_cdf,brier,0.23177694749751945,1826
+B1,O/U 3.5,regressor_poisson_cdf,log_loss,0.6641473956803191,1826
+B1,O/U 3.5,regressor_poisson_cdf,brier,0.23246524228506554,1826
 B1,O/U 4.5,poisson_matrix,accuracy,0.8291347207009858,1826
 B1,O/U 4.5,poisson_matrix,log_loss,0.44960348818678475,1826
 B1,O/U 4.5,poisson_matrix,brier,0.13887477695193265,1826
@@ -46,18 +46,18 @@ B1,O/U 2.5,market,log_loss,0.674813396708163,1826
 B1,correct_score,poisson_top1,hit_rate,0.1171960569550931,1826
 B1,total_goals,poisson_mode,hit_rate,0.23329682365826945,1826
 B1,asian_handicap,poisson,accuracy,0.48985863552550707,1627
-B1,value_1x2_edge>0.05,max_close,n_bets,2089.0,1826
-B1,value_1x2_edge>0.05,max_close,hit_rate,0.26807084729535663,1826
-B1,value_1x2_edge>0.05,max_close,profit_units,-114.71000000000001,1826
-B1,value_1x2_edge>0.05,max_close,yield,-0.05491144088080421,1826
-B1,value_1x2_edge>0.05,avg_close,n_bets,1581.0,1826
-B1,value_1x2_edge>0.05,avg_close,hit_rate,0.25553447185325745,1826
-B1,value_1x2_edge>0.05,avg_close,profit_units,-226.47,1826
-B1,value_1x2_edge>0.05,avg_close,yield,-0.14324478178368122,1826
-D1,1X2,gbm,accuracy,0.5029296875,2048
-D1,1X2,gbm,log_loss,1.0066604341180523,2048
-D1,1X2,gbm,brier_multiclass,0.6016636818522962,2048
-D1,1X2,gbm,rps,0.4154633324807511,2048
+B1,value_1x2_edge>0.05,max_close,n_bets,2242.0,1826
+B1,value_1x2_edge>0.05,max_close,hit_rate,0.23907225691347012,1826
+B1,value_1x2_edge>0.05,max_close,profit_units,-142.54000000000002,1826
+B1,value_1x2_edge>0.05,max_close,yield,-0.06357716324710082,1826
+B1,value_1x2_edge>0.05,avg_close,n_bets,1882.0,1826
+B1,value_1x2_edge>0.05,avg_close,hit_rate,0.22741764080765142,1826
+B1,value_1x2_edge>0.05,avg_close,profit_units,-272.96,1826
+B1,value_1x2_edge>0.05,avg_close,yield,-0.14503719447396385,1826
+D1,1X2,gbm,accuracy,0.49169921875,2048
+D1,1X2,gbm,log_loss,1.0325336461941745,2048
+D1,1X2,gbm,brier_multiclass,0.6174822739356602,2048
+D1,1X2,gbm,rps,0.42822811408417094,2048
 D1,1X2,poisson,accuracy,0.4873046875,2048
 D1,1X2,poisson,log_loss,1.0153080515775894,2048
 D1,1X2,poisson,brier_multiclass,0.6077128982715287,2048
@@ -66,14 +66,14 @@ D1,1X2,market_avg_mixed,accuracy,0.53662109375,2048
 D1,1X2,market_avg_mixed,log_loss,0.9735336482074716,2048
 D1,1X2,market_avg_mixed,brier_multiclass,0.5782972343860592,2048
 D1,1X2,market_avg_mixed,rps,0.39366849952755223,2048
-D1,BTTS,gbm,accuracy,0.59912109375,2048
-D1,BTTS,gbm,log_loss,0.6720087784539359,2048
-D1,BTTS,gbm,brier,0.23953713341257565,2048
+D1,BTTS,gbm,accuracy,0.5986328125,2048
+D1,BTTS,gbm,log_loss,0.6760257286380457,2048
+D1,BTTS,gbm,brier,0.2414319366772704,2048
 D1,BTTS,poisson,accuracy,0.583984375,2048
 D1,BTTS,poisson,log_loss,0.675958322509991,2048
 D1,BTTS,poisson,brier,0.24148239420326534,2048
-D1,total_goals,regressor,mae,1.4439324277800858,2048
-D1,total_goals,regressor,rmse,1.7864360930037435,2048
+D1,total_goals,regressor,mae,1.4274424836233999,2048
+D1,total_goals,regressor,rmse,1.7713408600042226,2048
 D1,total_goals,poisson,mae,1.394700071533177,2048
 D1,total_goals,poisson,rmse,1.7495018786246461,2048
 D1,O/U 0.5,poisson_matrix,accuracy,0.947265625,2048
@@ -82,18 +82,18 @@ D1,O/U 0.5,poisson_matrix,brier,0.050399322385394275,2048
 D1,O/U 1.5,poisson_matrix,accuracy,0.830078125,2048
 D1,O/U 1.5,poisson_matrix,log_loss,0.4577915884990951,2048
 D1,O/U 1.5,poisson_matrix,brier,0.14265510142173868,2048
-D1,O/U 1.5,regressor_poisson_cdf,log_loss,0.46460566426527017,2048
-D1,O/U 1.5,regressor_poisson_cdf,brier,0.14421138587056764,2048
+D1,O/U 1.5,regressor_poisson_cdf,log_loss,0.4602264230058189,2048
+D1,O/U 1.5,regressor_poisson_cdf,brier,0.14279794079692099,2048
 D1,O/U 2.5,poisson_matrix,accuracy,0.59130859375,2048
 D1,O/U 2.5,poisson_matrix,log_loss,0.6655176455994971,2048
 D1,O/U 2.5,poisson_matrix,brier,0.23646765506529427,2048
-D1,O/U 2.5,regressor_poisson_cdf,log_loss,0.678788352782173,2048
-D1,O/U 2.5,regressor_poisson_cdf,brier,0.24247470758982687,2048
+D1,O/U 2.5,regressor_poisson_cdf,log_loss,0.6720178461244719,2048
+D1,O/U 2.5,regressor_poisson_cdf,brier,0.23938867940554112,2048
 D1,O/U 3.5,poisson_matrix,accuracy,0.603515625,2048
 D1,O/U 3.5,poisson_matrix,log_loss,0.6726770196950745,2048
 D1,O/U 3.5,poisson_matrix,brier,0.2390608896006205,2048
-D1,O/U 3.5,regressor_poisson_cdf,log_loss,0.6931583058656781,2048
-D1,O/U 3.5,regressor_poisson_cdf,brier,0.2479168760165492,2048
+D1,O/U 3.5,regressor_poisson_cdf,log_loss,0.6884629650195369,2048
+D1,O/U 3.5,regressor_poisson_cdf,brier,0.24561979280034263,2048
 D1,O/U 4.5,poisson_matrix,accuracy,0.78759765625,2048
 D1,O/U 4.5,poisson_matrix,log_loss,0.5114499041048606,2048
 D1,O/U 4.5,poisson_matrix,brier,0.16478037937358414,2048
@@ -101,18 +101,18 @@ D1,O/U 2.5,market,log_loss,0.645799423234492,2048
 D1,correct_score,poisson_top1,hit_rate,0.11181640625,2048
 D1,total_goals,poisson_mode,hit_rate,0.2216796875,2048
 D1,asian_handicap,poisson,accuracy,0.4806366047745358,1885
-D1,value_1x2_edge>0.05,max_close,n_bets,2547.0,2048
-D1,value_1x2_edge>0.05,max_close,hit_rate,0.24577934825284647,2048
-D1,value_1x2_edge>0.05,max_close,profit_units,30.67,2048
-D1,value_1x2_edge>0.05,max_close,yield,0.01204161758932077,2048
-D1,value_1x2_edge>0.05,avg_close,n_bets,2017.0,2048
-D1,value_1x2_edge>0.05,avg_close,hit_rate,0.2330193356470005,2048
-D1,value_1x2_edge>0.05,avg_close,profit_units,-138.04,2048
-D1,value_1x2_edge>0.05,avg_close,yield,-0.06843827466534456,2048
-E0,1X2,gbm,accuracy,0.500196463654224,2545
-E0,1X2,gbm,log_loss,1.02542625323677,2545
-E0,1X2,gbm,brier_multiclass,0.6105853339889534,2545
-E0,1X2,gbm,rps,0.42974690307641333,2545
+D1,value_1x2_edge>0.05,max_close,n_bets,2752.0,2048
+D1,value_1x2_edge>0.05,max_close,hit_rate,0.2351017441860465,2048
+D1,value_1x2_edge>0.05,max_close,profit_units,-0.44000000000001194,2048
+D1,value_1x2_edge>0.05,max_close,yield,-0.0001598837209302369,2048
+D1,value_1x2_edge>0.05,avg_close,n_bets,2374.0,2048
+D1,value_1x2_edge>0.05,avg_close,hit_rate,0.22198820556023588,2048
+D1,value_1x2_edge>0.05,avg_close,profit_units,-207.47,2048
+D1,value_1x2_edge>0.05,avg_close,yield,-0.08739258635214828,2048
+E0,1X2,gbm,accuracy,0.5088408644400786,2545
+E0,1X2,gbm,log_loss,1.0137837199180475,2545
+E0,1X2,gbm,brier_multiclass,0.6061022889650369,2545
+E0,1X2,gbm,rps,0.4243184870689877,2545
 E0,1X2,poisson,accuracy,0.49351669941060905,2545
 E0,1X2,poisson,log_loss,1.0555900823176287,2545
 E0,1X2,poisson,brier_multiclass,0.6174671143546677,2545
@@ -121,14 +121,14 @@ E0,1X2,market_avg_mixed,accuracy,0.5465618860510806,2545
 E0,1X2,market_avg_mixed,log_loss,0.9664551330988755,2545
 E0,1X2,market_avg_mixed,brier_multiclass,0.5740171519409655,2545
 E0,1X2,market_avg_mixed,rps,0.3944143818786652,2545
-E0,BTTS,gbm,accuracy,0.518271119842829,2545
-E0,BTTS,gbm,log_loss,0.6935991737980088,2545
-E0,BTTS,gbm,brier,0.25021337213887324,2545
+E0,BTTS,gbm,accuracy,0.5277013752455796,2545
+E0,BTTS,gbm,log_loss,0.6913192760409275,2545
+E0,BTTS,gbm,brier,0.2490834115742239,2545
 E0,BTTS,poisson,accuracy,0.5414538310412573,2545
 E0,BTTS,poisson,log_loss,0.7199920162374758,2545
 E0,BTTS,poisson,brier,0.25459710796881524,2545
-E0,total_goals,regressor,mae,1.3508793061599418,2545
-E0,total_goals,regressor,rmse,1.6996837649236383,2545
+E0,total_goals,regressor,mae,1.354608738686451,2545
+E0,total_goals,regressor,rmse,1.6971603544472296,2545
 E0,total_goals,poisson,mae,1.3307768691547017,2545
 E0,total_goals,poisson,rmse,1.6756949985075924,2545
 E0,O/U 0.5,poisson_matrix,accuracy,0.9426326129666012,2545
@@ -137,18 +137,18 @@ E0,O/U 0.5,poisson_matrix,brier,0.05433293617920843,2545
 E0,O/U 1.5,poisson_matrix,accuracy,0.7838899803536346,2545
 E0,O/U 1.5,poisson_matrix,log_loss,0.5213503132162448,2545
 E0,O/U 1.5,poisson_matrix,brier,0.1696080494608805,2545
-E0,O/U 1.5,regressor_poisson_cdf,log_loss,0.5272895555729291,2545
-E0,O/U 1.5,regressor_poisson_cdf,brier,0.17148026178903314,2545
+E0,O/U 1.5,regressor_poisson_cdf,log_loss,0.5287553200389027,2545
+E0,O/U 1.5,regressor_poisson_cdf,brier,0.17199668769601403,2545
 E0,O/U 2.5,poisson_matrix,accuracy,0.5634577603143418,2545
 E0,O/U 2.5,poisson_matrix,log_loss,0.6888844550681208,2545
 E0,O/U 2.5,poisson_matrix,brier,0.24760808855480496,2545
-E0,O/U 2.5,regressor_poisson_cdf,log_loss,0.6971219923743076,2545
-E0,O/U 2.5,regressor_poisson_cdf,brier,0.2516726015874927,2545
+E0,O/U 2.5,regressor_poisson_cdf,log_loss,0.7009014924728763,2545
+E0,O/U 2.5,regressor_poisson_cdf,brier,0.2534352915225509,2545
 E0,O/U 3.5,poisson_matrix,accuracy,0.6703339882121807,2545
 E0,O/U 3.5,poisson_matrix,log_loss,0.634882038587169,2545
 E0,O/U 3.5,poisson_matrix,brier,0.22054998798992345,2545
-E0,O/U 3.5,regressor_poisson_cdf,log_loss,0.6456500755045931,2545
-E0,O/U 3.5,regressor_poisson_cdf,brier,0.22497769660225075,2545
+E0,O/U 3.5,regressor_poisson_cdf,log_loss,0.6437756157594201,2545
+E0,O/U 3.5,regressor_poisson_cdf,brier,0.2241365026880391,2545
 E0,O/U 4.5,poisson_matrix,accuracy,0.8373280943025541,2545
 E0,O/U 4.5,poisson_matrix,log_loss,0.44865865394685944,2545
 E0,O/U 4.5,poisson_matrix,brier,0.13656928984167974,2545
@@ -156,18 +156,18 @@ E0,O/U 2.5,market,log_loss,0.674720287811872,2545
 E0,correct_score,poisson_top1,hit_rate,0.1100196463654224,2545
 E0,total_goals,poisson_mode,hit_rate,0.2412573673870334,2545
 E0,asian_handicap,poisson,accuracy,0.4857496902106567,2421
-E0,value_1x2_edge>0.05,max_close,n_bets,3077.0,2545
-E0,value_1x2_edge>0.05,max_close,hit_rate,0.25349366265843354,2545
-E0,value_1x2_edge>0.05,max_close,profit_units,-39.70000000000002,2545
-E0,value_1x2_edge>0.05,max_close,yield,-0.012902177445563866,2545
-E0,value_1x2_edge>0.05,avg_close,n_bets,2564.0,2545
-E0,value_1x2_edge>0.05,avg_close,hit_rate,0.24141965678627145,2545
-E0,value_1x2_edge>0.05,avg_close,profit_units,-270.35999999999996,2545
-E0,value_1x2_edge>0.05,avg_close,yield,-0.10544461778471137,2545
-E1,1X2,gbm,accuracy,0.4437264404954227,3714
-E1,1X2,gbm,log_loss,1.0620294328423494,3714
-E1,1X2,gbm,brier_multiclass,0.6408314172582554,3714
-E1,1X2,gbm,rps,0.44822359514640286,3714
+E0,value_1x2_edge>0.05,max_close,n_bets,3279.0,2545
+E0,value_1x2_edge>0.05,max_close,hit_rate,0.25099115584019516,2545
+E0,value_1x2_edge>0.05,max_close,profit_units,142.16,2545
+E0,value_1x2_edge>0.05,max_close,yield,0.043354681305276,2545
+E0,value_1x2_edge>0.05,avg_close,n_bets,2863.0,2545
+E0,value_1x2_edge>0.05,avg_close,hit_rate,0.2399580859238561,2545
+E0,value_1x2_edge>0.05,avg_close,profit_units,-88.44,2545
+E0,value_1x2_edge>0.05,avg_close,yield,-0.03089067411805798,2545
+E1,1X2,gbm,accuracy,0.440495422724825,3714
+E1,1X2,gbm,log_loss,1.0661713407813176,3714
+E1,1X2,gbm,brier_multiclass,0.6436870754964764,3714
+E1,1X2,gbm,rps,0.4505397097905804,3714
 E1,1X2,poisson,accuracy,0.44507269789983844,3714
 E1,1X2,poisson,log_loss,1.0692082705081216,3714
 E1,1X2,poisson,brier_multiclass,0.6454943804288539,3714
@@ -176,14 +176,14 @@ E1,1X2,market_avg_mixed,accuracy,0.4763058696822833,3714
 E1,1X2,market_avg_mixed,log_loss,1.0352596388838795,3714
 E1,1X2,market_avg_mixed,brier_multiclass,0.6224684429266856,3714
 E1,1X2,market_avg_mixed,rps,0.43029431333708235,3714
-E1,BTTS,gbm,accuracy,0.5105008077544426,3714
-E1,BTTS,gbm,log_loss,0.694310570920201,3714
-E1,BTTS,gbm,brier,0.25057558337204344,3714
+E1,BTTS,gbm,accuracy,0.5110393107162089,3714
+E1,BTTS,gbm,log_loss,0.6942656250638082,3714
+E1,BTTS,gbm,brier,0.25055195267195024,3714
 E1,BTTS,poisson,accuracy,0.5091545503500269,3714
 E1,BTTS,poisson,log_loss,0.6958825552300489,3714
 E1,BTTS,poisson,brier,0.25132480714156125,3714
-E1,total_goals,regressor,mae,1.2530349720865153,3714
-E1,total_goals,regressor,rmse,1.5707149752621832,3714
+E1,total_goals,regressor,mae,1.2533683215001348,3714
+E1,total_goals,regressor,rmse,1.570090452935507,3714
 E1,total_goals,poisson,mae,1.258669192899814,3714
 E1,total_goals,poisson,rmse,1.56722208367559,3714
 E1,O/U 0.5,poisson_matrix,accuracy,0.9235325794291869,3714
@@ -192,18 +192,18 @@ E1,O/U 0.5,poisson_matrix,brier,0.07111591022136234,3714
 E1,O/U 1.5,poisson_matrix,accuracy,0.722940226171244,3714
 E1,O/U 1.5,poisson_matrix,log_loss,0.595093787671283,3714
 E1,O/U 1.5,poisson_matrix,brier,0.20214014171675987,3714
-E1,O/U 1.5,regressor_poisson_cdf,log_loss,0.5971849206871618,3714
-E1,O/U 1.5,regressor_poisson_cdf,brier,0.20329892961818066,3714
+E1,O/U 1.5,regressor_poisson_cdf,log_loss,0.5957756677117083,3714
+E1,O/U 1.5,regressor_poisson_cdf,brier,0.20276380157363638,3714
 E1,O/U 2.5,poisson_matrix,accuracy,0.5218093699515347,3714
 E1,O/U 2.5,poisson_matrix,log_loss,0.6984593621118831,3714
 E1,O/U 2.5,poisson_matrix,brier,0.2524939742489317,3714
-E1,O/U 2.5,regressor_poisson_cdf,log_loss,0.6963300800165129,3714
-E1,O/U 2.5,regressor_poisson_cdf,brier,0.2514312604567992,3714
+E1,O/U 2.5,regressor_poisson_cdf,log_loss,0.6963217690194327,3714
+E1,O/U 2.5,regressor_poisson_cdf,brier,0.2513612370628655,3714
 E1,O/U 3.5,poisson_matrix,accuracy,0.756596661281637,3714
 E1,O/U 3.5,poisson_matrix,log_loss,0.5605578894415286,3714
 E1,O/U 3.5,poisson_matrix,brier,0.18625122165946542,3714
-E1,O/U 3.5,regressor_poisson_cdf,log_loss,0.5587718423470928,3714
-E1,O/U 3.5,regressor_poisson_cdf,brier,0.18525546249186745,3714
+E1,O/U 3.5,regressor_poisson_cdf,log_loss,0.5572204214910537,3714
+E1,O/U 3.5,regressor_poisson_cdf,brier,0.1849024169515308,3714
 E1,O/U 4.5,poisson_matrix,accuracy,0.8949919224555735,3714
 E1,O/U 4.5,poisson_matrix,log_loss,0.3395434273628711,3714
 E1,O/U 4.5,poisson_matrix,brier,0.09487197490425336,3714
@@ -211,18 +211,18 @@ E1,O/U 2.5,market,log_loss,0.6815180902735156,3714
 E1,correct_score,poisson_top1,hit_rate,0.12412493268712978,3714
 E1,total_goals,poisson_mode,hit_rate,0.24878836833602586,3714
 E1,asian_handicap,poisson,accuracy,0.4849845635700253,3563
-E1,value_1x2_edge>0.05,max_close,n_bets,3991.0,3714
-E1,value_1x2_edge>0.05,max_close,hit_rate,0.28063142069656727,3714
-E1,value_1x2_edge>0.05,max_close,profit_units,26.659999999999982,3714
-E1,value_1x2_edge>0.05,max_close,yield,0.006680030067652213,3714
-E1,value_1x2_edge>0.05,avg_close,n_bets,3169.0,3714
-E1,value_1x2_edge>0.05,avg_close,hit_rate,0.27043231303250237,3714
-E1,value_1x2_edge>0.05,avg_close,profit_units,-203.25999999999996,3714
-E1,value_1x2_edge>0.05,avg_close,yield,-0.06414010728936571,3714
-E2,1X2,gbm,accuracy,0.4696300386526781,3622
-E2,1X2,gbm,log_loss,1.0488061033508576,3622
-E2,1X2,gbm,brier_multiclass,0.6309172159988401,3622
-E2,1X2,gbm,rps,0.4421955722691598,3622
+E1,value_1x2_edge>0.05,max_close,n_bets,4337.0,3714
+E1,value_1x2_edge>0.05,max_close,hit_rate,0.2596264699100761,3714
+E1,value_1x2_edge>0.05,max_close,profit_units,-4.069999999999979,3714
+E1,value_1x2_edge>0.05,max_close,yield,-0.0009384367074014247,3714
+E1,value_1x2_edge>0.05,avg_close,n_bets,3513.0,3714
+E1,value_1x2_edge>0.05,avg_close,hit_rate,0.2448050099629946,3714
+E1,value_1x2_edge>0.05,avg_close,profit_units,-286.02,3714
+E1,value_1x2_edge>0.05,avg_close,yield,-0.08141759180187873,3714
+E2,1X2,gbm,accuracy,0.4583103257868581,3622
+E2,1X2,gbm,log_loss,1.0536848523625864,3622
+E2,1X2,gbm,brier_multiclass,0.634613744840896,3622
+E2,1X2,gbm,rps,0.4455923442107315,3622
 E2,1X2,poisson,accuracy,0.46797349530646054,3622
 E2,1X2,poisson,log_loss,1.0554512259597448,3622
 E2,1X2,poisson,brier_multiclass,0.6354097675272156,3622
@@ -231,14 +231,14 @@ E2,1X2,market_avg_mixed,accuracy,0.5016565433462176,3622
 E2,1X2,market_avg_mixed,log_loss,1.0155193198694672,3622
 E2,1X2,market_avg_mixed,brier_multiclass,0.608034859372171,3622
 E2,1X2,market_avg_mixed,rps,0.42035526546523766,3622
-E2,BTTS,gbm,accuracy,0.49944781888459416,3622
-E2,BTTS,gbm,log_loss,0.6936660758092523,3622
-E2,BTTS,gbm,brier,0.25025929030433414,3622
+E2,BTTS,gbm,accuracy,0.5057979017117614,3622
+E2,BTTS,gbm,log_loss,0.6940534996114297,3622
+E2,BTTS,gbm,brier,0.25045095486292945,3622
 E2,BTTS,poisson,accuracy,0.5298177802319161,3622
 E2,BTTS,poisson,log_loss,0.693366933648031,3622
 E2,BTTS,poisson,brier,0.24999047901696766,3622
-E2,total_goals,regressor,mae,1.3085125985763193,3622
-E2,total_goals,regressor,rmse,1.6342271716366124,3622
+E2,total_goals,regressor,mae,1.3013801873838478,3622
+E2,total_goals,regressor,rmse,1.6277646724116075,3622
 E2,total_goals,poisson,mae,1.281188839122125,3622
 E2,total_goals,poisson,rmse,1.6085737834523546,3622
 E2,O/U 0.5,poisson_matrix,accuracy,0.9287686361126449,3622
@@ -247,18 +247,18 @@ E2,O/U 0.5,poisson_matrix,brier,0.06659044310351382,3622
 E2,O/U 1.5,poisson_matrix,accuracy,0.7374378796245168,3622
 E2,O/U 1.5,poisson_matrix,log_loss,0.5724458754876778,3622
 E2,O/U 1.5,poisson_matrix,brier,0.19237894382485757,3622
-E2,O/U 1.5,regressor_poisson_cdf,log_loss,0.5818721636957201,3622
-E2,O/U 1.5,regressor_poisson_cdf,brier,0.1959458932353625,3622
+E2,O/U 1.5,regressor_poisson_cdf,log_loss,0.5819371879075361,3622
+E2,O/U 1.5,regressor_poisson_cdf,brier,0.19603269053376926,3622
 E2,O/U 2.5,poisson_matrix,accuracy,0.5323025952512425,3622
 E2,O/U 2.5,poisson_matrix,log_loss,0.6944126708709945,3622
 E2,O/U 2.5,poisson_matrix,brier,0.2503906729833134,3622
-E2,O/U 2.5,regressor_poisson_cdf,log_loss,0.7066069072119049,3622
-E2,O/U 2.5,regressor_poisson_cdf,brier,0.2563763936902911,3622
+E2,O/U 2.5,regressor_poisson_cdf,log_loss,0.7032779631445233,3622
+E2,O/U 2.5,regressor_poisson_cdf,brier,0.25470815394966895,3622
 E2,O/U 3.5,poisson_matrix,accuracy,0.737161789066814,3622
 E2,O/U 3.5,poisson_matrix,log_loss,0.5762900388153683,3622
 E2,O/U 3.5,poisson_matrix,brier,0.19353234353578497,3622
-E2,O/U 3.5,regressor_poisson_cdf,log_loss,0.5869135004611795,3622
-E2,O/U 3.5,regressor_poisson_cdf,brier,0.19762033603024093,3622
+E2,O/U 3.5,regressor_poisson_cdf,log_loss,0.5826523416884393,3622
+E2,O/U 3.5,regressor_poisson_cdf,brier,0.1960393121323291,3622
 E2,O/U 4.5,poisson_matrix,accuracy,0.8724461623412479,3622
 E2,O/U 4.5,poisson_matrix,log_loss,0.38362581387127775,3622
 E2,O/U 4.5,poisson_matrix,brier,0.1118362807870521,3622
@@ -266,18 +266,18 @@ E2,O/U 2.5,market,log_loss,0.6845972288562447,3622
 E2,correct_score,poisson_top1,hit_rate,0.12562120375483157,3622
 E2,total_goals,poisson_mode,hit_rate,0.24682495858641634,3622
 E2,asian_handicap,poisson,accuracy,0.488556606652426,3277
-E2,value_1x2_edge>0.05,max_close,n_bets,3827.0,3622
-E2,value_1x2_edge>0.05,max_close,hit_rate,0.2607786778155213,3622
-E2,value_1x2_edge>0.05,max_close,profit_units,-260.47,3622
-E2,value_1x2_edge>0.05,max_close,yield,-0.06806114449960805,3622
-E2,value_1x2_edge>0.05,avg_close,n_bets,2905.0,3622
-E2,value_1x2_edge>0.05,avg_close,hit_rate,0.25266781411359723,3622
-E2,value_1x2_edge>0.05,avg_close,profit_units,-384.73,3622
-E2,value_1x2_edge>0.05,avg_close,yield,-0.1324371772805508,3622
-F1,1X2,gbm,accuracy,0.5063237774030354,2372
-F1,1X2,gbm,log_loss,1.012001469993537,2372
-F1,1X2,gbm,brier_multiclass,0.6045662959908856,2372
-F1,1X2,gbm,rps,0.4211772329403967,2372
+E2,value_1x2_edge>0.05,max_close,n_bets,4102.0,3622
+E2,value_1x2_edge>0.05,max_close,hit_rate,0.26036079960994635,3622
+E2,value_1x2_edge>0.05,max_close,profit_units,-156.27999999999997,3622
+E2,value_1x2_edge>0.05,max_close,yield,-0.03809848854217454,3622
+E2,value_1x2_edge>0.05,avg_close,n_bets,3282.0,3622
+E2,value_1x2_edge>0.05,avg_close,hit_rate,0.24832419256550883,3622
+E2,value_1x2_edge>0.05,avg_close,profit_units,-397.1600000000001,3622
+E2,value_1x2_edge>0.05,avg_close,yield,-0.12101157830591106,3622
+F1,1X2,gbm,accuracy,0.4957841483979764,2372
+F1,1X2,gbm,log_loss,1.027439471816847,2372
+F1,1X2,gbm,brier_multiclass,0.6157747749201662,2372
+F1,1X2,gbm,rps,0.4310597635397842,2372
 F1,1X2,poisson,accuracy,0.5033726812816189,2372
 F1,1X2,poisson,log_loss,1.016927962063949,2372
 F1,1X2,poisson,brier_multiclass,0.6077034238130113,2372
@@ -286,14 +286,14 @@ F1,1X2,market_avg_mixed,accuracy,0.5269814502529511,2372
 F1,1X2,market_avg_mixed,log_loss,0.9820769522801083,2372
 F1,1X2,market_avg_mixed,brier_multiclass,0.5852280771752508,2372
 F1,1X2,market_avg_mixed,rps,0.4030374681477496,2372
-F1,BTTS,gbm,accuracy,0.5337268128161888,2372
-F1,BTTS,gbm,log_loss,0.689621789746007,2372
-F1,BTTS,gbm,brier,0.24824716641093678,2372
+F1,BTTS,gbm,accuracy,0.515177065767285,2372
+F1,BTTS,gbm,log_loss,0.6920278201061786,2372
+F1,BTTS,gbm,brier,0.24944742204802808,2372
 F1,BTTS,poisson,accuracy,0.521079258010118,2372
 F1,BTTS,poisson,log_loss,0.69559831798353,2372
 F1,BTTS,poisson,brier,0.2511572508550911,2372
-F1,total_goals,regressor,mae,1.3599133371626193,2372
-F1,total_goals,regressor,rmse,1.716874955050002,2372
+F1,total_goals,regressor,mae,1.3764154898905916,2372
+F1,total_goals,regressor,rmse,1.7353228248021306,2372
 F1,total_goals,poisson,mae,1.338739672106887,2372
 F1,total_goals,poisson,rmse,1.6902645747145546,2372
 F1,O/U 0.5,poisson_matrix,accuracy,0.9312816188870152,2372
@@ -302,18 +302,18 @@ F1,O/U 0.5,poisson_matrix,brier,0.06413149429731428,2372
 F1,O/U 1.5,poisson_matrix,accuracy,0.7689713322091062,2372
 F1,O/U 1.5,poisson_matrix,log_loss,0.5437966358414483,2372
 F1,O/U 1.5,poisson_matrix,brier,0.17875142502093988,2372
-F1,O/U 1.5,regressor_poisson_cdf,log_loss,0.5529090768316914,2372
-F1,O/U 1.5,regressor_poisson_cdf,brier,0.18315510071065189,2372
+F1,O/U 1.5,regressor_poisson_cdf,log_loss,0.5587160447932488,2372
+F1,O/U 1.5,regressor_poisson_cdf,brier,0.18507655026008588,2372
 F1,O/U 2.5,poisson_matrix,accuracy,0.5459527824620574,2372
 F1,O/U 2.5,poisson_matrix,log_loss,0.6928843433833664,2372
 F1,O/U 2.5,poisson_matrix,brier,0.24957120636259583,2372
-F1,O/U 2.5,regressor_poisson_cdf,log_loss,0.7042844161445981,2372
-F1,O/U 2.5,regressor_poisson_cdf,brier,0.25478368284956254,2372
+F1,O/U 2.5,regressor_poisson_cdf,log_loss,0.7094524659381304,2372
+F1,O/U 2.5,regressor_poisson_cdf,brier,0.2568158965632268,2372
 F1,O/U 3.5,poisson_matrix,accuracy,0.6859190556492412,2372
 F1,O/U 3.5,poisson_matrix,log_loss,0.618316153228197,2372
 F1,O/U 3.5,poisson_matrix,brier,0.21309975452922478,2372
-F1,O/U 3.5,regressor_poisson_cdf,log_loss,0.6356162716380586,2372
-F1,O/U 3.5,regressor_poisson_cdf,brier,0.2186574622100269,2372
+F1,O/U 3.5,regressor_poisson_cdf,log_loss,0.6448141739751557,2372
+F1,O/U 3.5,regressor_poisson_cdf,brier,0.22248485118569933,2372
 F1,O/U 4.5,poisson_matrix,accuracy,0.8478077571669477,2372
 F1,O/U 4.5,poisson_matrix,log_loss,0.4254177222311616,2372
 F1,O/U 4.5,poisson_matrix,brier,0.12860229501377546,2372
@@ -321,18 +321,18 @@ F1,O/U 2.5,market,log_loss,0.6711846832722311,2372
 F1,correct_score,poisson_top1,hit_rate,0.11382799325463744,2372
 F1,total_goals,poisson_mode,hit_rate,0.24325463743676223,2372
 F1,asian_handicap,poisson,accuracy,0.48751642575558474,2283
-F1,value_1x2_edge>0.05,max_close,n_bets,2922.0,2372
-F1,value_1x2_edge>0.05,max_close,hit_rate,0.24777549623545517,2372
-F1,value_1x2_edge>0.05,max_close,profit_units,-107.06999999999998,2372
-F1,value_1x2_edge>0.05,max_close,yield,-0.03664271047227925,2372
-F1,value_1x2_edge>0.05,avg_close,n_bets,2265.0,2372
-F1,value_1x2_edge>0.05,avg_close,hit_rate,0.23443708609271524,2372
-F1,value_1x2_edge>0.05,avg_close,profit_units,-271.04,2372
-F1,value_1x2_edge>0.05,avg_close,yield,-0.11966445916114792,2372
-I1,1X2,gbm,accuracy,0.5222003929273085,2545
-I1,1X2,gbm,log_loss,0.9883518461275217,2545
-I1,1X2,gbm,brier_multiclass,0.5893143141883637,2545
-I1,1X2,gbm,rps,0.3972242597368702,2545
+F1,value_1x2_edge>0.05,max_close,n_bets,3171.0,2372
+F1,value_1x2_edge>0.05,max_close,hit_rate,0.24282560706401765,2372
+F1,value_1x2_edge>0.05,max_close,profit_units,25.610000000000014,2372
+F1,value_1x2_edge>0.05,max_close,yield,0.008076316619362981,2372
+F1,value_1x2_edge>0.05,avg_close,n_bets,2648.0,2372
+F1,value_1x2_edge>0.05,avg_close,hit_rate,0.23413897280966767,2372
+F1,value_1x2_edge>0.05,avg_close,profit_units,-176.24,2372
+F1,value_1x2_edge>0.05,avg_close,yield,-0.0665558912386707,2372
+I1,1X2,gbm,accuracy,0.5159135559921415,2545
+I1,1X2,gbm,log_loss,1.012784695857471,2545
+I1,1X2,gbm,brier_multiclass,0.6050487622635028,2545
+I1,1X2,gbm,rps,0.4106244937062366,2545
 I1,1X2,poisson,accuracy,0.5115913555992141,2545
 I1,1X2,poisson,log_loss,0.9974818007546736,2545
 I1,1X2,poisson,brier_multiclass,0.5956915569555956,2545
@@ -341,14 +341,14 @@ I1,1X2,market_avg_mixed,accuracy,0.550098231827112,2545
 I1,1X2,market_avg_mixed,log_loss,0.9585426916583708,2545
 I1,1X2,market_avg_mixed,brier_multiclass,0.569214827871783,2545
 I1,1X2,market_avg_mixed,rps,0.3790297996009617,2545
-I1,BTTS,gbm,accuracy,0.5339882121807465,2545
-I1,BTTS,gbm,log_loss,0.6906319729758221,2545
-I1,BTTS,gbm,brier,0.24871672248514537,2545
+I1,BTTS,gbm,accuracy,0.5335952848722986,2545
+I1,BTTS,gbm,log_loss,0.6905268773810951,2545
+I1,BTTS,gbm,brier,0.24866811572825423,2545
 I1,BTTS,poisson,accuracy,0.5339882121807465,2545
 I1,BTTS,poisson,log_loss,0.6945009532336806,2545
 I1,BTTS,poisson,brier,0.250449508903269,2545
-I1,total_goals,regressor,mae,1.3212007328163788,2545
-I1,total_goals,regressor,rmse,1.6491373069094748,2545
+I1,total_goals,regressor,mae,1.3197999542750745,2545
+I1,total_goals,regressor,rmse,1.6447788408411192,2545
 I1,total_goals,poisson,mae,1.30107027799947,2545
 I1,total_goals,poisson,rmse,1.6280213120133586,2545
 I1,O/U 0.5,poisson_matrix,accuracy,0.9351669941060904,2545
@@ -357,18 +357,18 @@ I1,O/U 0.5,poisson_matrix,brier,0.06079863749484303,2545
 I1,O/U 1.5,poisson_matrix,accuracy,0.7650294695481336,2545
 I1,O/U 1.5,poisson_matrix,log_loss,0.5466664150101676,2545
 I1,O/U 1.5,poisson_matrix,brier,0.18020881138662462,2545
-I1,O/U 1.5,regressor_poisson_cdf,log_loss,0.5503032419137381,2545
-I1,O/U 1.5,regressor_poisson_cdf,brier,0.18161794970782247,2545
+I1,O/U 1.5,regressor_poisson_cdf,log_loss,0.5479816642587505,2545
+I1,O/U 1.5,regressor_poisson_cdf,brier,0.1807903646643549,2545
 I1,O/U 2.5,poisson_matrix,accuracy,0.5300589390962672,2545
 I1,O/U 2.5,poisson_matrix,log_loss,0.6972984002068917,2545
 I1,O/U 2.5,poisson_matrix,brier,0.25177187532550616,2545
-I1,O/U 2.5,regressor_poisson_cdf,log_loss,0.7062161612390527,2545
-I1,O/U 2.5,regressor_poisson_cdf,brier,0.25589705992038836,2545
+I1,O/U 2.5,regressor_poisson_cdf,log_loss,0.7058250589839989,2545
+I1,O/U 2.5,regressor_poisson_cdf,brier,0.25564338923453966,2545
 I1,O/U 3.5,poisson_matrix,accuracy,0.7111984282907662,2545
 I1,O/U 3.5,poisson_matrix,log_loss,0.6043046695408937,2545
 I1,O/U 3.5,poisson_matrix,brier,0.20618863049675462,2545
-I1,O/U 3.5,regressor_poisson_cdf,log_loss,0.6133377134488185,2545
-I1,O/U 3.5,regressor_poisson_cdf,brier,0.20984730378338345,2545
+I1,O/U 3.5,regressor_poisson_cdf,log_loss,0.6082907426709617,2545
+I1,O/U 3.5,regressor_poisson_cdf,brier,0.2080384532032778,2545
 I1,O/U 4.5,poisson_matrix,accuracy,0.8632612966601179,2545
 I1,O/U 4.5,poisson_matrix,log_loss,0.4020755747061118,2545
 I1,O/U 4.5,poisson_matrix,brier,0.11873323077895688,2545
@@ -376,18 +376,18 @@ I1,O/U 2.5,market,log_loss,0.679455116767527,2545
 I1,correct_score,poisson_top1,hit_rate,0.13713163064833006,2545
 I1,total_goals,poisson_mode,hit_rate,0.24911591355599214,2545
 I1,asian_handicap,poisson,accuracy,0.48626953950147866,2367
-I1,value_1x2_edge>0.05,max_close,n_bets,2985.0,2545
-I1,value_1x2_edge>0.05,max_close,hit_rate,0.25829145728643216,2545
-I1,value_1x2_edge>0.05,max_close,profit_units,-164.77999999999997,2545
-I1,value_1x2_edge>0.05,max_close,yield,-0.055202680067001665,2545
-I1,value_1x2_edge>0.05,avg_close,n_bets,2255.0,2545
-I1,value_1x2_edge>0.05,avg_close,hit_rate,0.24878048780487805,2545
-I1,value_1x2_edge>0.05,avg_close,profit_units,-281.90000000000003,2545
-I1,value_1x2_edge>0.05,avg_close,yield,-0.12501108647450113,2545
-N1,1X2,gbm,accuracy,0.537320810677212,2023
-N1,1X2,gbm,log_loss,0.9749572956961243,2023
-N1,1X2,gbm,brier_multiclass,0.5812057111378575,2023
-N1,1X2,gbm,rps,0.39667564093871777,2023
+I1,value_1x2_edge>0.05,max_close,n_bets,3420.0,2545
+I1,value_1x2_edge>0.05,max_close,hit_rate,0.23742690058479532,2545
+I1,value_1x2_edge>0.05,max_close,profit_units,-184.17000000000002,2545
+I1,value_1x2_edge>0.05,max_close,yield,-0.05385087719298246,2545
+I1,value_1x2_edge>0.05,avg_close,n_bets,2873.0,2545
+I1,value_1x2_edge>0.05,avg_close,hit_rate,0.2269404803341455,2545
+I1,value_1x2_edge>0.05,avg_close,profit_units,-368.12,2545
+I1,value_1x2_edge>0.05,avg_close,yield,-0.12813087365123565,2545
+N1,1X2,gbm,accuracy,0.5121107266435986,2023
+N1,1X2,gbm,log_loss,1.0065468840484249,2023
+N1,1X2,gbm,brier_multiclass,0.6011623739554904,2023
+N1,1X2,gbm,rps,0.4151056153819167,2023
 N1,1X2,poisson,accuracy,0.5249629263470094,2023
 N1,1X2,poisson,log_loss,0.9832107770769721,2023
 N1,1X2,poisson,brier_multiclass,0.5866331030549584,2023
@@ -397,13 +397,13 @@ N1,1X2,market_avg_mixed,log_loss,0.9380675620800246,2023
 N1,1X2,market_avg_mixed,brier_multiclass,0.55575709006627,2023
 N1,1X2,market_avg_mixed,rps,0.3732577425966181,2023
 N1,BTTS,gbm,accuracy,0.5704399406821552,2023
-N1,BTTS,gbm,log_loss,0.6856669823390015,2023
-N1,BTTS,gbm,brier,0.24624936892950985,2023
+N1,BTTS,gbm,log_loss,0.6850929778587342,2023
+N1,BTTS,gbm,brier,0.2459791147915761,2023
 N1,BTTS,poisson,accuracy,0.5645081562036579,2023
 N1,BTTS,poisson,log_loss,0.6841870749882111,2023
 N1,BTTS,poisson,brier,0.24553501250661558,2023
-N1,total_goals,regressor,mae,1.4468041270863041,2023
-N1,total_goals,regressor,rmse,1.8049477448627567,2023
+N1,total_goals,regressor,mae,1.4378422893646956,2023
+N1,total_goals,regressor,rmse,1.8027456584864583,2023
 N1,total_goals,poisson,mae,1.4073777793421873,2023
 N1,total_goals,poisson,rmse,1.771434432188651,2023
 N1,O/U 0.5,poisson_matrix,accuracy,0.9505684626791894,2023
@@ -412,18 +412,18 @@ N1,O/U 0.5,poisson_matrix,brier,0.047365834378834314,2023
 N1,O/U 1.5,poisson_matrix,accuracy,0.8171033119130005,2023
 N1,O/U 1.5,poisson_matrix,log_loss,0.47370088598582605,2023
 N1,O/U 1.5,poisson_matrix,brier,0.14900606913815137,2023
-N1,O/U 1.5,regressor_poisson_cdf,log_loss,0.4866342029694247,2023
-N1,O/U 1.5,regressor_poisson_cdf,brier,0.15296621449474512,2023
+N1,O/U 1.5,regressor_poisson_cdf,log_loss,0.48534764578079154,2023
+N1,O/U 1.5,regressor_poisson_cdf,brier,0.15220709071039992,2023
 N1,O/U 2.5,poisson_matrix,accuracy,0.5847750865051903,2023
 N1,O/U 2.5,poisson_matrix,log_loss,0.6706704268713249,2023
 N1,O/U 2.5,poisson_matrix,brier,0.2388552245629865,2023
-N1,O/U 2.5,regressor_poisson_cdf,log_loss,0.6886868167869099,2023
-N1,O/U 2.5,regressor_poisson_cdf,brier,0.24686497437320054,2023
+N1,O/U 2.5,regressor_poisson_cdf,log_loss,0.6834551770288037,2023
+N1,O/U 2.5,regressor_poisson_cdf,brier,0.24421766637841855,2023
 N1,O/U 3.5,poisson_matrix,accuracy,0.6193771626297578,2023
 N1,O/U 3.5,poisson_matrix,log_loss,0.6657445067888512,2023
 N1,O/U 3.5,poisson_matrix,brier,0.23589158664610807,2023
-N1,O/U 3.5,regressor_poisson_cdf,log_loss,0.6764392866144538,2023
-N1,O/U 3.5,regressor_poisson_cdf,brier,0.24083607619519937,2023
+N1,O/U 3.5,regressor_poisson_cdf,log_loss,0.6778337057609247,2023
+N1,O/U 3.5,regressor_poisson_cdf,brier,0.24147741302456951,2023
 N1,O/U 4.5,poisson_matrix,accuracy,0.7923875432525952,2023
 N1,O/U 4.5,poisson_matrix,log_loss,0.5071453103905327,2023
 N1,O/U 4.5,poisson_matrix,brier,0.1629017461884845,2023
@@ -431,18 +431,18 @@ N1,O/U 2.5,market,log_loss,0.6564264934521296,2023
 N1,correct_score,poisson_top1,hit_rate,0.1245674740484429,2023
 N1,total_goals,poisson_mode,hit_rate,0.23183391003460208,2023
 N1,asian_handicap,poisson,accuracy,0.47594412829798244,1933
-N1,value_1x2_edge>0.05,max_close,n_bets,2411.0,2023
-N1,value_1x2_edge>0.05,max_close,hit_rate,0.2637909581086686,2023
-N1,value_1x2_edge>0.05,max_close,profit_units,-76.19000000000003,2023
-N1,value_1x2_edge>0.05,max_close,yield,-0.03160099543757778,2023
-N1,value_1x2_edge>0.05,avg_close,n_bets,1842.0,2023
-N1,value_1x2_edge>0.05,avg_close,hit_rate,0.252442996742671,2023
-N1,value_1x2_edge>0.05,avg_close,profit_units,-257.15999999999997,2023
-N1,value_1x2_edge>0.05,avg_close,yield,-0.1396091205211726,2023
-P1,1X2,gbm,accuracy,0.5393759286775631,2019
-P1,1X2,gbm,log_loss,0.9405757231690951,2019
-P1,1X2,gbm,brier_multiclass,0.555095558367187,2019
-P1,1X2,gbm,rps,0.3741392842523559,2019
+N1,value_1x2_edge>0.05,max_close,n_bets,2682.0,2023
+N1,value_1x2_edge>0.05,max_close,hit_rate,0.21774794929157346,2023
+N1,value_1x2_edge>0.05,max_close,profit_units,-142.10999999999999,2023
+N1,value_1x2_edge>0.05,max_close,yield,-0.05298657718120805,2023
+N1,value_1x2_edge>0.05,avg_close,n_bets,2338.0,2023
+N1,value_1x2_edge>0.05,avg_close,hit_rate,0.20872540633019676,2023
+N1,value_1x2_edge>0.05,avg_close,profit_units,-304.99,2023
+N1,value_1x2_edge>0.05,avg_close,yield,-0.1304491017964072,2023
+P1,1X2,gbm,accuracy,0.532937097573056,2019
+P1,1X2,gbm,log_loss,0.9771330041862772,2019
+P1,1X2,gbm,brier_multiclass,0.5799744017153833,2019
+P1,1X2,gbm,rps,0.3951955077900237,2019
 P1,1X2,poisson,accuracy,0.5339276869737494,2019
 P1,1X2,poisson,log_loss,0.942006493920905,2019
 P1,1X2,poisson,brier_multiclass,0.5565384742875131,2019
@@ -451,14 +451,14 @@ P1,1X2,market_avg_mixed,accuracy,0.563150074294205,2019
 P1,1X2,market_avg_mixed,log_loss,0.9132346694774497,2019
 P1,1X2,market_avg_mixed,brier_multiclass,0.5380540047706237,2019
 P1,1X2,market_avg_mixed,rps,0.3592546230348842,2019
-P1,BTTS,gbm,accuracy,0.509162951956414,2019
-P1,BTTS,gbm,log_loss,0.6930348542771493,2019
-P1,BTTS,gbm,brier,0.24994347510427156,2019
+P1,BTTS,gbm,accuracy,0.5151064883605745,2019
+P1,BTTS,gbm,log_loss,0.6956707280250517,2019
+P1,BTTS,gbm,brier,0.2512267593234354,2019
 P1,BTTS,poisson,accuracy,0.516097077761268,2019
 P1,BTTS,poisson,log_loss,0.6969288293929669,2019
 P1,BTTS,poisson,brier,0.25177586235352195,2019
-P1,total_goals,regressor,mae,1.3008170704053137,2019
-P1,total_goals,regressor,rmse,1.613768944140004,2019
+P1,total_goals,regressor,mae,1.2983340273620148,2019
+P1,total_goals,regressor,rmse,1.612701689884166,2019
 P1,total_goals,poisson,mae,1.26566098609432,2019
 P1,total_goals,poisson,rmse,1.5684240557012057,2019
 P1,O/U 0.5,poisson_matrix,accuracy,0.932639920752848,2019
@@ -467,18 +467,18 @@ P1,O/U 0.5,poisson_matrix,brier,0.06278661421507402,2019
 P1,O/U 1.5,poisson_matrix,accuracy,0.7270926201089648,2019
 P1,O/U 1.5,poisson_matrix,log_loss,0.576437727178678,2019
 P1,O/U 1.5,poisson_matrix,brier,0.19475382031546382,2019
-P1,O/U 1.5,regressor_poisson_cdf,log_loss,0.5996496135444576,2019
-P1,O/U 1.5,regressor_poisson_cdf,brier,0.20393667326984807,2019
+P1,O/U 1.5,regressor_poisson_cdf,log_loss,0.5967922904905054,2019
+P1,O/U 1.5,regressor_poisson_cdf,brier,0.20297352824141227,2019
 P1,O/U 2.5,poisson_matrix,accuracy,0.5646359583952452,2019
 P1,O/U 2.5,poisson_matrix,log_loss,0.6884249225867111,2019
 P1,O/U 2.5,poisson_matrix,brier,0.24736486465435217,2019
-P1,O/U 2.5,regressor_poisson_cdf,log_loss,0.7062813526787496,2019
-P1,O/U 2.5,regressor_poisson_cdf,brier,0.25517177588159856,2019
+P1,O/U 2.5,regressor_poisson_cdf,log_loss,0.7026177973762746,2019
+P1,O/U 2.5,regressor_poisson_cdf,brier,0.2535678267068595,2019
 P1,O/U 3.5,poisson_matrix,accuracy,0.7186726102030708,2019
 P1,O/U 3.5,poisson_matrix,log_loss,0.5942843159356613,2019
 P1,O/U 3.5,poisson_matrix,brier,0.20135102484065573,2019
-P1,O/U 3.5,regressor_poisson_cdf,log_loss,0.610242270560407,2019
-P1,O/U 3.5,regressor_poisson_cdf,brier,0.206416578778221,2019
+P1,O/U 3.5,regressor_poisson_cdf,log_loss,0.6101551309406641,2019
+P1,O/U 3.5,regressor_poisson_cdf,brier,0.2074746683893637,2019
 P1,O/U 4.5,poisson_matrix,accuracy,0.8801386825160971,2019
 P1,O/U 4.5,poisson_matrix,log_loss,0.3659163691629044,2019
 P1,O/U 4.5,poisson_matrix,brier,0.10549546315666629,2019
@@ -486,18 +486,18 @@ P1,O/U 2.5,market,log_loss,0.6712068950721037,2019
 P1,correct_score,poisson_top1,hit_rate,0.13769192669638436,2019
 P1,total_goals,poisson_mode,hit_rate,0.23080733036156514,2019
 P1,asian_handicap,poisson,accuracy,0.5124458874458875,1848
-P1,value_1x2_edge>0.05,max_close,n_bets,2318.0,2019
-P1,value_1x2_edge>0.05,max_close,hit_rate,0.22519413287316653,2019
-P1,value_1x2_edge>0.05,max_close,profit_units,-429.01,2019
-P1,value_1x2_edge>0.05,max_close,yield,-0.1850776531492666,2019
-P1,value_1x2_edge>0.05,avg_close,n_bets,1739.0,2019
-P1,value_1x2_edge>0.05,avg_close,hit_rate,0.21736630247268546,2019
-P1,value_1x2_edge>0.05,avg_close,profit_units,-415.33,2019
-P1,value_1x2_edge>0.05,avg_close,yield,-0.2388326624496837,2019
-SP1,1X2,gbm,accuracy,0.5186201489611917,2551
-SP1,1X2,gbm,log_loss,0.9871646792798863,2551
-SP1,1X2,gbm,brier_multiclass,0.5874174768413783,2551
-SP1,1X2,gbm,rps,0.39560455274560563,2551
+P1,value_1x2_edge>0.05,max_close,n_bets,2615.0,2019
+P1,value_1x2_edge>0.05,max_close,hit_rate,0.22065009560229445,2019
+P1,value_1x2_edge>0.05,max_close,profit_units,-375.4,2019
+P1,value_1x2_edge>0.05,max_close,yield,-0.1435564053537285,2019
+P1,value_1x2_edge>0.05,avg_close,n_bets,2189.0,2019
+P1,value_1x2_edge>0.05,avg_close,hit_rate,0.20694380995888534,2019
+P1,value_1x2_edge>0.05,avg_close,profit_units,-504.18,2019
+P1,value_1x2_edge>0.05,avg_close,yield,-0.23032434901781637,2019
+SP1,1X2,gbm,accuracy,0.49196393571148567,2551
+SP1,1X2,gbm,log_loss,1.0140462052629209,2551
+SP1,1X2,gbm,brier_multiclass,0.6049556067765235,2551
+SP1,1X2,gbm,rps,0.40879481557005043,2551
 SP1,1X2,poisson,accuracy,0.515484123872991,2551
 SP1,1X2,poisson,log_loss,0.9906679958854671,2551
 SP1,1X2,poisson,brier_multiclass,0.5896142877187489,2551
@@ -506,14 +506,14 @@ SP1,1X2,market_avg_mixed,accuracy,0.5409643277146217,2551
 SP1,1X2,market_avg_mixed,log_loss,0.9653214871172988,2551
 SP1,1X2,market_avg_mixed,brier_multiclass,0.5729090244193368,2551
 SP1,1X2,market_avg_mixed,rps,0.38254439982678845,2551
-SP1,BTTS,gbm,accuracy,0.5252842022736182,2551
-SP1,BTTS,gbm,log_loss,0.6907727988583746,2551
-SP1,BTTS,gbm,brier,0.24881056062114124,2551
+SP1,BTTS,gbm,accuracy,0.5256762054096433,2551
+SP1,BTTS,gbm,log_loss,0.692286308676249,2551
+SP1,BTTS,gbm,brier,0.2495707872012231,2551
 SP1,BTTS,poisson,accuracy,0.5284202273618189,2551
 SP1,BTTS,poisson,log_loss,0.693385496193177,2551
 SP1,BTTS,poisson,brier,0.2500415019134848,2551
-SP1,total_goals,regressor,mae,1.3118299557918516,2551
-SP1,total_goals,regressor,rmse,1.6543382960951614,2551
+SP1,total_goals,regressor,mae,1.3199769913837833,2551
+SP1,total_goals,regressor,rmse,1.6547925253093347,2551
 SP1,total_goals,poisson,mae,1.2900037469319294,2551
 SP1,total_goals,poisson,rmse,1.631641444238724,2551
 SP1,O/U 0.5,poisson_matrix,accuracy,0.9255194041552333,2551
@@ -522,18 +522,18 @@ SP1,O/U 0.5,poisson_matrix,brier,0.06884025469077949,2551
 SP1,O/U 1.5,poisson_matrix,accuracy,0.7271658173265386,2551
 SP1,O/U 1.5,poisson_matrix,log_loss,0.583500366833624,2551
 SP1,O/U 1.5,poisson_matrix,brier,0.1971860430618573,2551
-SP1,O/U 1.5,regressor_poisson_cdf,log_loss,0.5871126389246023,2551
-SP1,O/U 1.5,regressor_poisson_cdf,brier,0.19895637707444805,2551
+SP1,O/U 1.5,regressor_poisson_cdf,log_loss,0.5847307774823057,2551
+SP1,O/U 1.5,regressor_poisson_cdf,brier,0.197921015524814,2551
 SP1,O/U 2.5,poisson_matrix,accuracy,0.5750686005488044,2551
 SP1,O/U 2.5,poisson_matrix,log_loss,0.6843823859071226,2551
 SP1,O/U 2.5,poisson_matrix,brier,0.24531460365787197,2551
-SP1,O/U 2.5,regressor_poisson_cdf,log_loss,0.6924917784198528,2551
-SP1,O/U 2.5,regressor_poisson_cdf,brier,0.24921700112357106,2551
+SP1,O/U 2.5,regressor_poisson_cdf,log_loss,0.6902915677102432,2551
+SP1,O/U 2.5,regressor_poisson_cdf,brier,0.24827908575289,2551
 SP1,O/U 3.5,poisson_matrix,accuracy,0.7369658957271659,2551
 SP1,O/U 3.5,poisson_matrix,log_loss,0.5600307478530923,2551
 SP1,O/U 3.5,poisson_matrix,brier,0.18677984108295861,2551
-SP1,O/U 3.5,regressor_poisson_cdf,log_loss,0.5753418374143838,2551
-SP1,O/U 3.5,regressor_poisson_cdf,brier,0.19234930874737044,2551
+SP1,O/U 3.5,regressor_poisson_cdf,log_loss,0.576621501292261,2551
+SP1,O/U 3.5,regressor_poisson_cdf,brier,0.19331484580378677,2551
 SP1,O/U 4.5,poisson_matrix,accuracy,0.8682869462955703,2551
 SP1,O/U 4.5,poisson_matrix,log_loss,0.37716070179760497,2551
 SP1,O/U 4.5,poisson_matrix,brier,0.1111198813954587,2551
@@ -541,18 +541,18 @@ SP1,O/U 2.5,market,log_loss,0.6662058236059111,2551
 SP1,correct_score,poisson_top1,hit_rate,0.14347314778518228,2551
 SP1,total_goals,poisson_mode,hit_rate,0.2555860446883575,2551
 SP1,asian_handicap,poisson,accuracy,0.4804719283970708,2458
-SP1,value_1x2_edge>0.05,max_close,n_bets,2972.0,2551
-SP1,value_1x2_edge>0.05,max_close,hit_rate,0.25672947510094213,2551
-SP1,value_1x2_edge>0.05,max_close,profit_units,-187.64,2551
-SP1,value_1x2_edge>0.05,max_close,yield,-0.06313593539703903,2551
-SP1,value_1x2_edge>0.05,avg_close,n_bets,2234.0,2551
-SP1,value_1x2_edge>0.05,avg_close,hit_rate,0.25022381378692926,2551
-SP1,value_1x2_edge>0.05,avg_close,profit_units,-261.7,2551
-SP1,value_1x2_edge>0.05,avg_close,yield,-0.11714413607878245,2551
-ALL,1X2,gbm,accuracy,0.4978032851771225,25265
-ALL,1X2,gbm,log_loss,1.012356413404338,25265
-ALL,1X2,gbm,brier_multiclass,0.605300676176515,25265
-ALL,1X2,gbm,rps,0.41821216407924566,25265
+SP1,value_1x2_edge>0.05,max_close,n_bets,3374.0,2551
+SP1,value_1x2_edge>0.05,max_close,hit_rate,0.23710729104919975,2551
+SP1,value_1x2_edge>0.05,max_close,profit_units,-205.12,2551
+SP1,value_1x2_edge>0.05,max_close,yield,-0.06079430942501482,2551
+SP1,value_1x2_edge>0.05,avg_close,n_bets,2832.0,2551
+SP1,value_1x2_edge>0.05,avg_close,hit_rate,0.2312853107344633,2551
+SP1,value_1x2_edge>0.05,avg_close,profit_units,-344.53,2551
+SP1,value_1x2_edge>0.05,avg_close,yield,-0.12165607344632767,2551
+ALL,1X2,gbm,accuracy,0.487195725311696,25265
+ALL,1X2,gbm,log_loss,1.02876929850367,25265
+ALL,1X2,gbm,brier_multiclass,0.6165400169638438,25265
+ALL,1X2,gbm,rps,0.42758215231925617,25265
 ALL,1X2,poisson,accuracy,0.4921037007718187,25265
 ALL,1X2,poisson,log_loss,1.0210012667755826,25265
 ALL,1X2,poisson,brier_multiclass,0.6098074715596701,25265
@@ -561,14 +561,14 @@ ALL,1X2,market_avg_mixed,accuracy,0.5279240055412626,25265
 ALL,1X2,market_avg_mixed,log_loss,0.9790502418397315,25265
 ALL,1X2,market_avg_mixed,brier_multiclass,0.5830322464582852,25265
 ALL,1X2,market_avg_mixed,rps,0.39730692444727816,25265
-ALL,BTTS,gbm,accuracy,0.52970512566792,25265
-ALL,BTTS,gbm,log_loss,0.6900963907827328,25265
-ALL,BTTS,gbm,brier,0.2484775198972723,25265
+ALL,BTTS,gbm,accuracy,0.5309321195329507,25265
+ALL,BTTS,gbm,log_loss,0.6908752510435261,25265
+ALL,BTTS,gbm,brier,0.24885481425636286,25265
 ALL,BTTS,poisson,accuracy,0.5331882050267168,25265
 ALL,BTTS,poisson,log_loss,0.6951090507107415,25265
 ALL,BTTS,poisson,brier,0.24999672835162023,25265
-ALL,total_goals,regressor,mae,1.3388413318006052,25265
-ALL,total_goals,regressor,rmse,1.6769523596101756,25265
+ALL,total_goals,regressor,mae,1.338791835416855,25265
+ALL,total_goals,regressor,rmse,1.676156516657986,25265
 ALL,total_goals,poisson,mae,1.3146611797658705,25265
 ALL,total_goals,poisson,rmse,1.6503632683427532,25265
 ALL,O/U 0.5,poisson_matrix,accuracy,0.9344151988917475,25265
@@ -577,18 +577,18 @@ ALL,O/U 0.5,poisson_matrix,brier,0.06148302213189299,25265
 ALL,O/U 1.5,poisson_matrix,accuracy,0.7610132594498318,25265
 ALL,O/U 1.5,poisson_matrix,log_loss,0.5461082919520794,25265
 ALL,O/U 1.5,poisson_matrix,brier,0.180558406751009,25265
-ALL,O/U 1.5,regressor_poisson_cdf,log_loss,0.5538686554447414,25265
-ALL,O/U 1.5,regressor_poisson_cdf,brier,0.183537700283147,25265
+ALL,O/U 1.5,regressor_poisson_cdf,log_loss,0.5534728274697687,25265
+ALL,O/U 1.5,regressor_poisson_cdf,brier,0.18335893560613192,25265
 ALL,O/U 2.5,poisson_matrix,accuracy,0.5519889174747674,25265
 ALL,O/U 2.5,poisson_matrix,log_loss,0.6888544557921368,25265
 ALL,O/U 2.5,poisson_matrix,brier,0.24762408662939134,25265
-ALL,O/U 2.5,regressor_poisson_cdf,log_loss,0.6987165826292593,25265
-ALL,O/U 2.5,regressor_poisson_cdf,brier,0.25222910469924903,25265
+ALL,O/U 2.5,regressor_poisson_cdf,log_loss,0.6979848899682,25265
+ALL,O/U 2.5,regressor_poisson_cdf,brier,0.251820230029242,25265
 ALL,O/U 3.5,poisson_matrix,accuracy,0.6991094399366713,25265
 ALL,O/U 3.5,poisson_matrix,log_loss,0.6057677478147555,25265
 ALL,O/U 3.5,poisson_matrix,brier,0.20734385177017553,25265
-ALL,O/U 3.5,regressor_poisson_cdf,log_loss,0.6176758726516138,25265
-ALL,O/U 3.5,regressor_poisson_cdf,brier,0.2119419268024133,25265
+ALL,O/U 3.5,regressor_poisson_cdf,log_loss,0.6171667948814595,25265
+ALL,O/U 3.5,regressor_poisson_cdf,brier,0.21185270123083644,25265
 ALL,O/U 4.5,poisson_matrix,accuracy,0.852760736196319,25265
 ALL,O/U 4.5,poisson_matrix,log_loss,0.41243098641215375,25265
 ALL,O/U 4.5,poisson_matrix,brier,0.1238584220194361,25265
@@ -596,11 +596,11 @@ ALL,O/U 2.5,market,log_loss,0.6723376559733115,25265
 ALL,correct_score,poisson_top1,hit_rate,0.1248367306550564,25265
 ALL,total_goals,poisson_mode,hit_rate,0.2418365327528201,25265
 ALL,asian_handicap,poisson,accuracy,0.48685656326599613,23662
-ALL,value_1x2_edge>0.05,max_close,n_bets,29139.0,25265
-ALL,value_1x2_edge>0.05,max_close,hit_rate,0.2573870071038814,25265
-ALL,value_1x2_edge>0.05,max_close,profit_units,-1322.24,25265
-ALL,value_1x2_edge>0.05,max_close,yield,-0.045376986169738155,25265
-ALL,value_1x2_edge>0.05,avg_close,n_bets,22571.0,25265
-ALL,value_1x2_edge>0.05,avg_close,hit_rate,0.24713127464445528,25265
-ALL,value_1x2_edge>0.05,avg_close,profit_units,-2709.9900000000002,25265
-ALL,value_1x2_edge>0.05,avg_close,yield,-0.12006512781888265,25265
+ALL,value_1x2_edge>0.05,max_close,n_bets,31974.0,25265
+ALL,value_1x2_edge>0.05,max_close,hit_rate,0.2421655094764496,25265
+ALL,value_1x2_edge>0.05,max_close,profit_units,-1042.3600000000001,25265
+ALL,value_1x2_edge>0.05,max_close,yield,-0.032600237693125665,25265
+ALL,value_1x2_edge>0.05,avg_close,n_bets,26794.0,25265
+ALL,value_1x2_edge>0.05,avg_close,hit_rate,0.23083526162573711,25265
+ALL,value_1x2_edge>0.05,avg_close,profit_units,-2950.1099999999997,25265
+ALL,value_1x2_edge>0.05,avg_close,yield,-0.11010338135403447,25265
