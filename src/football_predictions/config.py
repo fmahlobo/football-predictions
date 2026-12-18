@@ -51,7 +51,24 @@ FEATURES_V4 = FEATURES_V2 + [
     "playerStrengthDiff",
 ]
 
-FEATURE_SETS = {"v1": FEATURES, "v2": FEATURES_V2, "v3": FEATURES_V3, "v4": FEATURES_V4}
+# Tier-1 experiment (2026-12-18): v2 + recency-weighted form, venue-split
+# form, shot-quality (SOT/shots), fixture congestion, season points-per-game.
+# NOT adopted by default — gated by scripts/feature_gate.py vs v2.
+FEATURES_V5 = FEATURES_V2 + [
+    "homeRecencyPoints", "awayRecencyPoints", "homeRecencyGF", "awayRecencyGF",
+    "homeRecencySOT", "awayRecencySOT", "homeRecencySOTA", "awayRecencySOTA",
+    "homeFormSOTShotsRatio", "awayFormSOTShotsRatio", "sotShotsDiff",
+    "homeVenuePoints", "awayVenuePoints", "homeVenueGF", "awayVenueGF",
+    "homeCongestion14", "awayCongestion14", "congestionDiff",
+    "homeSeasonPPG", "awaySeasonPPG", "seasonPPGDiff",
+]
+
+# Margin-of-victory Elo experiment: same v2 columns, Elo updates scaled by
+# goal difference (FeatureConfig.mov_k=True). Shares FEATURES_V2 columns.
+FEATURES_V6 = FEATURES_V2
+
+FEATURE_SETS = {"v1": FEATURES, "v2": FEATURES_V2, "v3": FEATURES_V3, "v4": FEATURES_V4,
+                "v5": FEATURES_V5, "v6": FEATURES_V6}
 
 CORNERS_LINES = [8.5, 9.5, 10.5, 11.5]
 

@@ -23,9 +23,21 @@ class FeatureConfig:
     elo_start: float = 1500.0
     elo_season_regression: float = 0.75  # fraction of (rating - start) kept over a season break
     form_n: int = 5
+    recency_half_life: float = 2.0  # matches; exponential weights for v5 recency form
+    mov_k: bool = False  # margin-of-victory Elo multiplier (v6 experiment)
     # Optional {(season_code, canonical_team): prior-season player strength}
     # (centered SofaScore rating, see player_data.py). None -> all zeros.
     player_strength: dict | None = None
+
+
+def _mov_multiplier(goal_diff: int) -> float:
+    """FiveThirtyEight-style MOV multiplier on goal difference (win=1)."""
+    ad = abs(int(goal_diff))
+    if ad <= 1:
+        return 1.0
+    if ad == 2:
+        return 1.5
+    return min(1.5 + (ad - 2) * 0.2, 2.4)
 
 
 def _expected(ra: float, rb: float) -> float:
@@ -37,8 +49,12 @@ def build_features(df: pd.DataFrame, cfg: FeatureConfig = FeatureConfig()) -> tu
     df = df.sort_values("date", kind="stable").reset_index(drop=True)
 
     ratings: dict[str, float] = {}
-    history: dict[str, list[tuple[float, float, float]]] = {}  # team -> [(points, gf, ga), ...]
+    history: dict[str, list[tuple[float, float, float]]] = {}  # team -> [(points, gf, ga, sotf, sota, corf, cora, shotf), ...]
     season_points: dict[tuple[str, str], float] = {}
+    season_matches: dict[tuple[str, str], int] = {}
+    home_history: dict[str, list[tuple[float, float]]] = {}  # team -> [(points, gf), ...] at home
+    away_history: dict[str, list[tuple[float, float]]] = {}
+    match_dates: dict[str, list[pd.Timestamp]] = {}  # for congestion counts
     last_date: dict[str, pd.Timestamp] = {}
     h2h_wins: dict[tuple[str, str], dict[str, int]] = {}
     h2h_draws: dict[tuple[str, str], int] = {}
@@ -52,6 +68,12 @@ def build_features(df: pd.DataFrame, cfg: FeatureConfig = FeatureConfig()) -> tu
         "homeSeasonPoints", "awaySeasonPoints", "homeRestDays", "awayRestDays",
         "h2hCount", "homeWins_h2h", "awayWins_h2h", "draws_h2h",
         "homePlayerStrength", "awayPlayerStrength",
+        "homeRecencyPoints", "awayRecencyPoints", "homeRecencyGF", "awayRecencyGF",
+        "homeRecencySOT", "awayRecencySOT", "homeRecencySOTA", "awayRecencySOTA",
+        "homeFormSOTShotsRatio", "awayFormSOTShotsRatio",
+        "homeVenuePoints", "awayVenuePoints", "homeVenueGF", "awayVenueGF",
+        "homeCongestion14", "awayCongestion14",
+        "homeSeasonPPG", "awaySeasonPPG",
     ]}
     current_season: str | None = None
 
@@ -94,6 +116,55 @@ def build_features(df: pd.DataFrame, cfg: FeatureConfig = FeatureConfig()) -> tu
         cols["homeWins_h2h"].append(int(wins.get(home, 0)))  # current home team's wins, any venue
         cols["awayWins_h2h"].append(int(wins.get(away, 0)))
         cols["draws_h2h"].append(int(h2h_draws.get(pair, 0)))
+
+        # --- Tier-1 v5/v6 features (pre-match, from history state only) ---
+        def recency(team: str):
+            hist = history.get(team, [])[-10:]
+            if not hist:
+                return (np.nan,) * 4
+            arr = np.asarray(hist, dtype=float)
+            w = 0.5 ** ((len(hist) - 1 - np.arange(len(hist))) / cfg.recency_half_life)
+            out = []
+            for j in (0, 1, 3, 4):  # points, gf, sotf, sota
+                col = arr[:, j]
+                ok = ~np.isnan(col)
+                out.append(float(np.average(col[ok], weights=w[ok])) if ok.any() else np.nan)
+            return tuple(out)
+
+        h_rp, h_rgf, h_rsot, h_rsota = recency(home)
+        a_rp, a_rgf, a_rsot, a_rsota = recency(away)
+        cols["homeRecencyPoints"].append(h_rp); cols["awayRecencyPoints"].append(a_rp)
+        cols["homeRecencyGF"].append(h_rgf); cols["awayRecencyGF"].append(a_rgf)
+        cols["homeRecencySOT"].append(h_rsot); cols["awayRecencySOT"].append(a_rsot)
+        cols["homeRecencySOTA"].append(h_rsota); cols["awayRecencySOTA"].append(a_rsota)
+        cols["homeFormSOTShotsRatio"].append((h_fsot / h_fshot) if h_fshot and not np.isnan(h_fshot) and h_fshot > 0 else np.nan)
+        cols["awayFormSOTShotsRatio"].append((a_fsot / a_fshot) if a_fshot and not np.isnan(a_fshot) and a_fshot > 0 else np.nan)
+
+        def venue(team: str, at_home: bool):
+            hist = (home_history if at_home else away_history).get(team, [])[-5:]
+            if not hist:
+                return (np.nan, np.nan)
+            arr = np.asarray(hist, dtype=float)
+            return (float(np.nanmean(arr[:, 0])), float(np.nanmean(arr[:, 1])))
+
+        h_vp, h_vgf = venue(home, True)
+        a_vp, a_vgf = venue(away, False)
+        cols["homeVenuePoints"].append(h_vp); cols["awayVenuePoints"].append(a_vp)
+        cols["homeVenueGF"].append(h_vgf); cols["awayVenueGF"].append(a_vgf)
+
+        def congestion(team: str) -> float:
+            dates = [d for d in match_dates.get(team, []) if (row.date - d).days <= 14]
+            return float(len(dates))
+
+        cols["homeCongestion14"].append(congestion(home))
+        cols["awayCongestion14"].append(congestion(away))
+
+        def season_ppg(team: str) -> float:
+            m = season_matches.get((season, team), 0)
+            return (season_points.get((season, team), 0.0) / m) if m > 0 else np.nan
+
+        cols["homeSeasonPPG"].append(season_ppg(home))
+        cols["awaySeasonPPG"].append(season_ppg(away))
         # Prior-season player strength only (keyed by season): no leakage
         # from the current season's player data. Missing -> league mean (0).
         _ps = cfg.player_strength or {}
@@ -108,8 +179,9 @@ def build_features(df: pd.DataFrame, cfg: FeatureConfig = FeatureConfig()) -> tu
             sh, hp, ap = 0.5, 1.0, 1.0
         else:
             sh, hp, ap = 0.0, 0.0, 3.0
-        ratings[home] = rh + cfg.elo_k * (sh - eh)
-        ratings[away] = ra + cfg.elo_k * ((1.0 - sh) - (1.0 - eh))
+        k_eff = cfg.elo_k * (_mov_multiplier(int(row.fullTimeHomeGoals) - int(row.fullTimeAwayGoals)) if cfg.mov_k else 1.0)
+        ratings[home] = rh + k_eff * (sh - eh)
+        ratings[away] = ra + k_eff * ((1.0 - sh) - (1.0 - eh))
         cols["homeEloPost"].append(ratings[home]); cols["awayEloPost"].append(ratings[away])
 
         rowd = row._asdict()
@@ -125,8 +197,14 @@ def build_features(df: pd.DataFrame, cfg: FeatureConfig = FeatureConfig()) -> tu
             (hp, float(row.fullTimeHomeGoals), float(row.fullTimeAwayGoals), h_sot, a_sot, h_cor, a_cor, h_shot))
         history.setdefault(away, []).append(
             (ap, float(row.fullTimeAwayGoals), float(row.fullTimeHomeGoals), a_sot, h_sot, a_cor, h_cor, a_shot))
+        home_history.setdefault(home, []).append((hp, float(row.fullTimeHomeGoals)))
+        away_history.setdefault(away, []).append((ap, float(row.fullTimeAwayGoals)))
         season_points[(season, home)] = season_points.get((season, home), 0.0) + hp
         season_points[(season, away)] = season_points.get((season, away), 0.0) + ap
+        season_matches[(season, home)] = season_matches.get((season, home), 0) + 1
+        season_matches[(season, away)] = season_matches.get((season, away), 0) + 1
+        match_dates.setdefault(home, []).append(row.date)
+        match_dates.setdefault(away, []).append(row.date)
         last_date[home] = row.date; last_date[away] = row.date
         if row.fullTimeResult == "D":
             h2h_draws[pair] = h2h_draws.get(pair, 0) + 1
@@ -140,6 +218,9 @@ def build_features(df: pd.DataFrame, cfg: FeatureConfig = FeatureConfig()) -> tu
     out["eloDiff"] = out["homeElo"] - out["awayElo"]
     out["pointsDiff"] = out["homeSeasonPoints"] - out["awaySeasonPoints"]
     out["playerStrengthDiff"] = out["homePlayerStrength"] - out["awayPlayerStrength"]
+    out["sotShotsDiff"] = out["homeFormSOTShotsRatio"] - out["awayFormSOTShotsRatio"]
+    out["congestionDiff"] = out["homeCongestion14"] - out["awayCongestion14"]
+    out["seasonPPGDiff"] = out["homeSeasonPPG"] - out["awaySeasonPPG"]
     out["btts"] = ((out["fullTimeHomeGoals"] > 0) & (out["fullTimeAwayGoals"] > 0)).astype(int)
     out["totalGoals"] = out["fullTimeHomeGoals"] + out["fullTimeAwayGoals"]
     if "homeCorners" in out.columns and "awayCorners" in out.columns:

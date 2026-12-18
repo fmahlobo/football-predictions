@@ -44,6 +44,7 @@ def _team_history(features: pd.DataFrame, team: str, before: pd.Timestamp | None
         cora = rowd.get("awayCorners") if at_home else rowd.get("homeCorners")
         shotf = rowd.get("homeShots") if at_home else rowd.get("awayShots")
         rows.append({"date": r.date, "season": str(r.season), "points": pts, "gf": float(gf), "ga": float(ga),
+                     "at_home": at_home,
                      "sotf": float(sotf) if sotf is not None and pd.notna(sotf) else np.nan,
                      "sota": float(sota) if sota is not None and pd.notna(sota) else np.nan,
                      "corf": float(corf) if corf is not None and pd.notna(corf) else np.nan,
@@ -59,6 +60,26 @@ def _form_means(history: pd.DataFrame, n: int = 5) -> tuple[float, ...]:
     return (float(tail["points"].mean()), float(tail["gf"].mean()),
             float(tail["sotf"].mean()), float(tail["sota"].mean()),
             float(tail["corf"].mean()), float(tail["cora"].mean()), float(tail["shotf"].mean()))
+
+
+def _recency_form(history: pd.DataFrame, half_life: float = 2.0) -> tuple[float, ...]:
+    if len(history) == 0:
+        return (float("nan"),) * 4
+    tail = history.tail(10)
+    w = 0.5 ** ((len(tail) - 1 - np.arange(len(tail))) / half_life)
+    out = []
+    for col in ("points", "gf", "sotf", "sota"):
+        vals = tail[col].to_numpy(dtype=float)
+        ok = ~np.isnan(vals)
+        out.append(float(np.average(vals[ok], weights=w[ok])) if ok.any() else np.nan)
+    return tuple(out)
+
+
+def _venue_form(history: pd.DataFrame, at_home: bool) -> tuple[float, float]:
+    sub = history[history["at_home"] == at_home].tail(5) if "at_home" in history.columns else history.iloc[0:0]
+    if len(sub) == 0:
+        return (np.nan, np.nan)
+    return (float(sub["points"].mean()), float(sub["gf"].mean()))
 
 
 def _last_date(features: pd.DataFrame, team: str):
@@ -96,6 +117,25 @@ def build_fixture_features(home_team, away_team, match_date, features: pd.DataFr
         if new_season or len(hist) == 0:
             return 0.0
         return float(hist.loc[hist["season"] == fixture_season, "points"].sum())
+
+    def season_ppg(hist: pd.DataFrame) -> float:
+        if new_season or len(hist) == 0:
+            return np.nan
+        sub = hist.loc[hist["season"] == fixture_season, "points"]
+        return float(sub.mean()) if len(sub) else np.nan
+
+    home_rec = _recency_form(home_hist, cfg.recency_half_life)
+    away_rec = _recency_form(away_hist, cfg.recency_half_life)
+    home_ven = _venue_form(home_hist, True)
+    away_ven = _venue_form(away_hist, False)
+
+    def congestion(hist: pd.DataFrame) -> float:
+        if len(hist) == 0:
+            return 0.0
+        dates = pd.to_datetime(hist["date"])
+        return float(((match_date - dates).dt.days <= 14).sum())
+
+    home_cong, away_cong = congestion(home_hist), congestion(away_hist)
 
     pair = asof[
         ((asof["homeTeam"].isin([home_team, away_team])) & (asof["awayTeam"].isin([home_team, away_team])))
@@ -141,11 +181,30 @@ def build_fixture_features(home_team, away_team, match_date, features: pd.DataFr
         "homeWins_h2h": int(home_wins), "awayWins_h2h": int(away_wins), "draws_h2h": int(draws),
         "homePlayerStrength": float((cfg.player_strength or {}).get((fixture_season, home_team), 0.0)),
         "awayPlayerStrength": float((cfg.player_strength or {}).get((fixture_season, away_team), 0.0)),
+        "homeRecencyPoints": home_rec[0], "awayRecencyPoints": away_rec[0],
+        "homeRecencyGF": home_rec[1], "awayRecencyGF": away_rec[1],
+        "homeRecencySOT": home_rec[2], "awayRecencySOT": away_rec[2],
+        "homeRecencySOTA": home_rec[3], "awayRecencySOTA": away_rec[3],
+        "homeFormSOTShotsRatio": (home_form_sot / home_form_shot) if home_form_shot and not np.isnan(home_form_shot) and home_form_shot > 0 else np.nan,
+        "awayFormSOTShotsRatio": (away_form_sot / away_form_shot) if away_form_shot and not np.isnan(away_form_shot) and away_form_shot > 0 else np.nan,
+        "homeVenuePoints": home_ven[0], "awayVenuePoints": away_ven[0],
+        "homeVenueGF": home_ven[1], "awayVenueGF": away_ven[1],
+        "homeCongestion14": home_cong, "awayCongestion14": away_cong,
+        "homeSeasonPPG": season_ppg(home_hist), "awaySeasonPPG": season_ppg(away_hist),
     }
     row["pointsDiff"] = row["homeSeasonPoints"] - row["awaySeasonPoints"]
     row["playerStrengthDiff"] = row["homePlayerStrength"] - row["awayPlayerStrength"]
+    row["sotShotsDiff"] = row["homeFormSOTShotsRatio"] - row["awayFormSOTShotsRatio"]
+    row["congestionDiff"] = row["homeCongestion14"] - row["awayCongestion14"]
+    row["seasonPPGDiff"] = row["homeSeasonPPG"] - row["awaySeasonPPG"]
     return pd.DataFrame([row])[["homeTeam", "awayTeam", "ah_line"] + FEATURES_V3
-                                + ["homePlayerStrength", "awayPlayerStrength", "playerStrengthDiff"]]
+                                + ["homePlayerStrength", "awayPlayerStrength", "playerStrengthDiff",
+                                   "homeRecencyPoints", "awayRecencyPoints", "homeRecencyGF", "awayRecencyGF",
+                                   "homeRecencySOT", "awayRecencySOT", "homeRecencySOTA", "awayRecencySOTA",
+                                   "homeFormSOTShotsRatio", "awayFormSOTShotsRatio", "sotShotsDiff",
+                                   "homeVenuePoints", "awayVenuePoints", "homeVenueGF", "awayVenueGF",
+                                   "homeCongestion14", "awayCongestion14", "congestionDiff",
+                                   "homeSeasonPPG", "awaySeasonPPG", "seasonPPGDiff"]]
 
 
 def predict_fixture(bundle: ModelBundle, home_team, away_team, match_date,
