@@ -20,14 +20,31 @@ class PoissonModel:
     params: dict[str, tuple[float, float]]  # team -> (attack, defence)
     home_adv: float
     rho: float = 0.0
+    # Venue-split experiment: params_home/params_away override params by venue.
+    params_home: dict[str, tuple[float, float]] | None = None
+    params_away: dict[str, tuple[float, float]] | None = None
 
     @property
     def teams(self) -> set[str]:
         return set(self.params)
 
     def lambdas(self, home_team: str, away_team: str) -> tuple[float, float]:
-        att_h, dfn_h = self.params[home_team]
-        att_a, dfn_a = self.params[away_team]
+        if self.params_home is not None and home_team in self.params_home:
+            att_h = self.params_home[home_team][0]
+        else:
+            att_h = self.params[home_team][0]
+        if self.params_away is not None and away_team in self.params_away:
+            dfn_a = self.params_away[away_team][1]
+        else:
+            dfn_a = self.params[away_team][1]
+        if self.params_away is not None and away_team in self.params_away:
+            att_a = self.params_away[away_team][0]
+        else:
+            att_a = self.params[away_team][0]
+        if self.params_home is not None and home_team in self.params_home:
+            dfn_h = self.params_home[home_team][1]
+        else:
+            dfn_h = self.params[home_team][1]
         return float(np.exp(att_h + dfn_a + self.home_adv)), float(np.exp(att_a + dfn_h))
 
     def score_matrix(self, home_team: str, away_team: str, max_goals: int = 10) -> np.ndarray:
@@ -62,11 +79,14 @@ def poisson_over_prob(lam: float, line: float) -> float:
     return float(1.0 - poisson.cdf(int(np.floor(line)), max(float(lam), 0.1)))
 
 
-def fit_poisson(df, fit_rho: bool = True, half_life_days: float | None = None):
+def fit_poisson(df, fit_rho: bool = True, half_life_days: float | None = None,
+                venue_split: bool = False):
     """MLE attack/defence per team + single home-advantage term (+ DC rho).
 
     half_life_days: optional exponential recency weighting (Phase 5 Exp 4);
     None = unweighted (Phase 3 baseline).
+    venue_split: additionally fit separate home-only / away-only parameter
+    sets (experiment; falls back to pooled params for unseen teams).
     """
     teams = sorted(set(df["homeTeam"]) | set(df["awayTeam"]))
     idx = {t: i for i, t in enumerate(teams)}
@@ -126,4 +146,27 @@ def fit_poisson(df, fit_rho: bool = True, half_life_days: float | None = None):
 
         rho_res = minimize_scalar(dc_nll, bounds=(-0.9, 0.9), method="bounded")
         model.rho = float(rho_res.x)
+
+    if venue_split:
+        def _subset_params(sub: pd.DataFrame):
+            if len(sub) < 24:
+                return None
+            try:
+                m = fit_poisson(sub, fit_rho=False, half_life_days=half_life_days)
+                return m.params
+            except Exception:
+                return None
+
+        # Home params from matches where the team was home; away likewise.
+        home_params: dict[str, tuple[float, float]] = {}
+        away_params: dict[str, tuple[float, float]] = {}
+        for team in teams:
+            hp = _subset_params(df[df["homeTeam"] == team])
+            if hp and team in hp:
+                home_params[team] = hp[team]
+            ap = _subset_params(df[df["awayTeam"] == team])
+            if ap and team in ap:
+                away_params[team] = ap[team]
+        model.params_home = home_params or None
+        model.params_away = away_params or None
     return model

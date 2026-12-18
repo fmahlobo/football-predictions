@@ -7,6 +7,7 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
+from sklearn.base import BaseEstimator, ClassifierMixin
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.ensemble import (
     GradientBoostingClassifier,
@@ -35,8 +36,10 @@ class ModelConfig:
     calibration: str = "sigmoid"   # 'isotonic' | 'sigmoid' | 'none'
     feature_set: str = "v5"        # v5 = v2 + recency/venue/shot-quality/congestion/PPG (gate-passed 2026-12-18)
     blend: str = "inner"           # 'none' | 'inner' (GBM/Poisson weights from inner validation)
+    n_seeds: int = 1               # >1: probability-average GBMs over seeds (variance reduction; gated experiment)
     blend_btts: bool = False       # Phase 5: BTTS blending hurt OOS log-loss, 1X2 blending adopted
     poisson_half_life_days: float | None = 730.0
+    poisson_venue_split: bool = False  # separate home/away Poisson params (gated experiment)
     stacking: bool = False         # add OOF Poisson lambdas as GBM features (Phase 5 stretch)
 
     @property
@@ -57,6 +60,44 @@ class ModelBundle:
     blend_w_1x2: float = 1.0   # weight on GBM (1 - w on Poisson); 1.0 = GBM only
     blend_w_btts: float = 1.0
     reg_corners: object = None  # total-corners regressor (v3 bundles only; getattr guard for old pickles)
+
+
+class _SeedAveragedClassifier(ClassifierMixin, BaseEstimator):
+    """Probability-averaging ensemble over seeds (1X2 + BTTS gate experiments).
+    A proper sklearn estimator so CalibratedClassifierCV can wrap it.
+    NOTE: config is the constructor param (clonable); members are fitted state."""
+
+    def __init__(self, cfg=None):
+        self.cfg = cfg
+        self.members = None
+        self.classes_ = None
+
+    def fit(self, X, y):
+        from dataclasses import replace as _rep
+
+        cfg = self.cfg or ModelConfig()
+        self.members = [
+            make_classifier(_rep(cfg, random_state=cfg.random_state + s)).fit(X, y)
+            for s in range(cfg.n_seeds)
+        ]
+        self.classes_ = self.members[0].classes_
+        return self
+
+    def predict_proba(self, X):
+        acc = None
+        for m in self.members:
+            p = m.predict_proba(X)
+            acc = p.copy() if acc is None else acc + p
+        return acc / len(self.members)
+
+    def predict(self, X):
+        return self.classes_[np.argmax(self.predict_proba(X), axis=1)]
+
+
+def _fit_classifier_averaged(cfg: ModelConfig, X, y):
+    if getattr(cfg, "n_seeds", 1) <= 1:
+        return make_classifier(cfg).fit(X, y)
+    return _SeedAveragedClassifier(cfg=cfg).fit(X, y)
 
 
 def make_classifier(cfg: ModelConfig):
@@ -124,11 +165,11 @@ def _select_blend_weights(fit_df: pd.DataFrame, cal_df: pd.DataFrame, cfg: Model
         return out
 
     try:
-        sub_1x2 = make_classifier(cfg).fit(X_fit, fit_df["y_1x2"].astype(int))
+        sub_1x2 = _fit_classifier_averaged(cfg, X_fit, fit_df["y_1x2"].astype(int))
         p_g = gbm_probs(sub_1x2, X_cal, [0, 1, 2])
-        sub_b = make_classifier(cfg).fit(X_fit, fit_df["btts"].astype(int))
+        sub_b = _fit_classifier_averaged(cfg, X_fit, fit_df["btts"].astype(int))
         p_gb = gbm_probs(sub_b, X_cal, [0, 1])[:, 1]
-        pois = fit_poisson(fit_df, half_life_days=cfg.poisson_half_life_days)
+        pois = fit_poisson(fit_df, half_life_days=cfg.poisson_half_life_days, venue_split=cfg.poisson_venue_split)
     except Exception:
         return (1.0, 1.0)
 
@@ -191,7 +232,7 @@ def add_oof_lambda_features(train: pd.DataFrame, cfg: ModelConfig, step: int = 5
 
     def safe_fit(df_slice):
         try:
-            return fit_poisson(df_slice, half_life_days=cfg.poisson_half_life_days)
+            return fit_poisson(df_slice, half_life_days=cfg.poisson_half_life_days, venue_split=cfg.poisson_venue_split)
         except Exception:
             return None
 
@@ -229,10 +270,10 @@ def fit_models(train: pd.DataFrame, cfg: ModelConfig = ModelConfig(),
     X_fit = fit_df[feats].fillna(medians)
     X_cal = cal_df[feats].fillna(medians)
 
-    base_1x2 = make_classifier(cfg).fit(X_fit, fit_df["y_1x2"].astype(int))
+    base_1x2 = _fit_classifier_averaged(cfg, X_fit, fit_df["y_1x2"].astype(int))
     clf_1x2 = _calibrate(base_1x2, X_cal, cal_df["y_1x2"].astype(int), cfg.calibration)
 
-    base_btts = make_classifier(cfg).fit(X_fit, fit_df["btts"].astype(int))
+    base_btts = _fit_classifier_averaged(cfg, X_fit, fit_df["btts"].astype(int))
     clf_btts = _calibrate(base_btts, X_cal, cal_df["btts"].astype(int), cfg.calibration)
 
     reg_tg = make_regressor(cfg).fit(X_fit, fit_df["totalGoals"].astype(float))
@@ -246,7 +287,7 @@ def fit_models(train: pd.DataFrame, cfg: ModelConfig = ModelConfig(),
 
     if poisson_model is None:
         try:
-            poisson_model = fit_poisson(train, half_life_days=cfg.poisson_half_life_days)
+            poisson_model = fit_poisson(train, half_life_days=cfg.poisson_half_life_days, venue_split=cfg.poisson_venue_split)
         except Exception:
             poisson_model = None
 
