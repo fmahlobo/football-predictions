@@ -27,8 +27,9 @@ def test_v5_columns_exist_and_no_leakage():
                 "homeVenuePoints", "awayVenueGF", "congestionDiff", "seasonPPGDiff"]:
         assert col in out.columns
     # Shot-quality ratio from last-5 means (pre-match only): Arsenal's two
-    # prior matches average SOT 3.0 (3 home + 3 away) over shots 9.0 (10+8)/2.
-    assert out.iloc[2]["homeFormSOTShotsRatio"] == pytest.approx(3 / 9)
+    # prior matches average SOT 2.5 (3 at home + 2 away at Liverpool) over
+    # shots 9.0 ((10+8)/2).
+    assert out.iloc[2]["homeFormSOTShotsRatio"] == pytest.approx(2.5 / 9)
     # First match has no history: recency/venue are NaN, congestion 0.
     assert np.isnan(out.iloc[0]["homeRecencyPoints"])
     assert out.iloc[0]["homeCongestion14"] == 0.0
