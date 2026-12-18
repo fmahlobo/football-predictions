@@ -19,6 +19,12 @@ Refactored and bug-fixed from a single-file legacy script
 
 Features are strictly pre-match: Elo (K=20, home +65, season regression),
 last-5 form (points/GF), season points to date, rest days, oriented H2H.
+Feature set **v5** (adopted default since 2026-12-18) adds recency-weighted
+form (exponential half-life 2 matches over last 10), venue-split form,
+shot-quality (SOT/shots ratio), fixture congestion (matches in last 14d),
+and season points-per-game — gate-passed vs v2 (`scripts/feature_gate.py`):
+pooled log-loss 1.0314 → 1.0288, accuracy 0.4848 → 0.4872 (25,265
+out-of-sample predictions; broad-based across leagues).
 Bookmaker odds are **not** features in the baseline model; they are used as
 
 Player ratings were tested as feature set v4 (`player_data.py`: prior-season

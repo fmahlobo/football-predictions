@@ -51,9 +51,10 @@ FEATURES_V4 = FEATURES_V2 + [
     "playerStrengthDiff",
 ]
 
-# Tier-1 experiment (2026-12-18): v2 + recency-weighted form, venue-split
-# form, shot-quality (SOT/shots), fixture congestion, season points-per-game.
-# NOT adopted by default — gated by scripts/feature_gate.py vs v2.
+# Tier-1 set: v2 + recency-weighted form, venue-split form, shot-quality
+# (SOT/shots), fixture congestion, season points-per-game. ADOPTED default
+# 2026-12-18 — gate-passed vs v2 (log-loss 1.0314 -> 1.0288, acc +0.0024;
+# see clean-data/phase5/gate-v5-verdict.json).
 FEATURES_V5 = FEATURES_V2 + [
     "homeRecencyPoints", "awayRecencyPoints", "homeRecencyGF", "awayRecencyGF",
     "homeRecencySOT", "awayRecencySOT", "homeRecencySOTA", "awayRecencySOTA",

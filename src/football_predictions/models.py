@@ -33,7 +33,7 @@ class ModelConfig:
     # --- Phase 5 knobs; defaults = adopted config (see clean-data/phase5/comparison.md).
     # Phase 3 baseline config was: isotonic / v1 / no blend / unweighted Poisson. ---
     calibration: str = "sigmoid"   # 'isotonic' | 'sigmoid' | 'none'
-    feature_set: str = "v2"        # 'v1' | 'v2' (v2 adds shots-on-target form)
+    feature_set: str = "v5"        # v5 = v2 + recency/venue/shot-quality/congestion/PPG (gate-passed 2026-12-18)
     blend: str = "inner"           # 'none' | 'inner' (GBM/Poisson weights from inner validation)
     blend_btts: bool = False       # Phase 5: BTTS blending hurt OOS log-loss, 1X2 blending adopted
     poisson_half_life_days: float | None = 730.0
