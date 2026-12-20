@@ -36,7 +36,7 @@ class ModelConfig:
     calibration: str = "sigmoid"   # 'isotonic' | 'sigmoid' | 'none'
     feature_set: str = "v5"        # v5 = v2 + recency/venue/shot-quality/congestion/PPG (gate-passed 2026-12-18)
     blend: str = "inner"           # 'none' | 'inner' (GBM/Poisson weights from inner validation)
-    n_seeds: int = 1               # >1: probability-average GBMs over seeds (variance reduction; gated experiment)
+    n_seeds: int = 3               # probability-average GBMs over seeds (gate-passed 2026-12-19: +0.0017 log-loss gain)
     blend_btts: bool = False       # Phase 5: BTTS blending hurt OOS log-loss, 1X2 blending adopted
     poisson_half_life_days: float | None = 730.0
     poisson_venue_split: bool = False  # separate home/away Poisson params (gated experiment)

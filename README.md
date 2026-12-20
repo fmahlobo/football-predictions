@@ -25,6 +25,16 @@ shot-quality (SOT/shots ratio), fixture congestion (matches in last 14d),
 and season points-per-game — gate-passed vs v2 (`scripts/feature_gate.py`):
 pooled log-loss 1.0314 → 1.0288, accuracy 0.4848 → 0.4872 (25,265
 out-of-sample predictions; broad-based across leagues).
+
+GBMs are **seed-averaged over 3 seeds** (gate-passed 2026-12-19: log-loss
+1.0288 → 1.0270 vs single-seed v5, accuracy drop 0.0008 within tolerance).
+Separately measured honest blends (nested walk-forward on saved gate
+predictions, `blend_nested_eval.json`): pure GBM 1.0270 → blended headline
+≈ **1.010** (−0.017), which is what `blend="inner"` production bundles
+serve; per-league blend weights added nothing over a pooled weight.
+Venue-split Poisson (fast shrunk-offset estimator) **failed** its gate
+(Poisson log-loss 1.0210 → 1.0219) and is not adopted; the slow per-team
+MLE variant was abandoned as ~10× too slow.
 Bookmaker odds are **not** features in the baseline model; they are used as
 
 Player ratings were tested as feature set v4 (`player_data.py`: prior-season

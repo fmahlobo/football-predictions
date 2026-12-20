@@ -148,25 +148,44 @@ def fit_poisson(df, fit_rho: bool = True, half_life_days: float | None = None,
         model.rho = float(rho_res.x)
 
     if venue_split:
-        def _subset_params(sub: pd.DataFrame):
-            if len(sub) < 24:
-                return None
-            try:
-                m = fit_poisson(sub, fit_rho=False, half_life_days=half_life_days)
-                return m.params
-            except Exception:
-                return None
-
-        # Home params from matches where the team was home; away likewise.
+        # FAST estimator (replaces per-team MLE refits, which took ~10x longer):
+        # per-team venue offsets from recency-weighted residuals vs the pooled
+        # model, shrunk toward zero by matches/(matches+25). Closed-form.
+        lh0, la0 = [], []
+        for h, a in zip(df["homeTeam"], df["awayTeam"]):
+            x, y = model.lambdas(h, a)
+            lh0.append(x); la0.append(y)
+        lh0 = np.array(lh0); la0 = np.array(la0)
         home_params: dict[str, tuple[float, float]] = {}
         away_params: dict[str, tuple[float, float]] = {}
         for team in teams:
-            hp = _subset_params(df[df["homeTeam"] == team])
-            if hp and team in hp:
-                home_params[team] = hp[team]
-            ap = _subset_params(df[df["awayTeam"] == team])
-            if ap and team in ap:
-                away_params[team] = ap[team]
+            att0, dfn0 = model.params[team]
+            # attack offset at home: log(obs GF / pred GF) over home matches
+            m_h = (df["homeTeam"] == team).to_numpy()
+            if m_h.sum() >= 5:
+                w_h = weights[m_h]
+                obs = float((weights[m_h] * gh[m_h]).sum()); pred = float((w_h * lh0[m_h]).sum())
+                if pred > 0 and obs > 0:
+                    s = w_h.sum() / (w_h.sum() + 25.0)
+                    home_params[team] = (att0 + s * float(np.log(obs / pred)), dfn0)
+                # defence offset at home: goals conceded vs predicted (away goals)
+                obs_c = float((w_h * ga[m_h]).sum()); pred_c = float((w_h * la0[m_h]).sum())
+                if pred_c > 0 and obs_c > 0 and team in home_params:
+                    s = w_h.sum() / (w_h.sum() + 25.0)
+                    a0, _ = home_params[team]
+                    home_params[team] = (a0, dfn0 + s * float(np.log(obs_c / pred_c)))
+            m_a = (df["awayTeam"] == team).to_numpy()
+            if m_a.sum() >= 5:
+                w_a = weights[m_a]
+                obs = float((w_a * ga[m_a]).sum()); pred = float((w_a * la0[m_a]).sum())
+                if pred > 0 and obs > 0:
+                    s = w_a.sum() / (w_a.sum() + 25.0)
+                    away_params[team] = (att0 + s * float(np.log(obs / pred)), dfn0)
+                obs_c = float((w_a * gh[m_a]).sum()); pred_c = float((w_a * lh0[m_a]).sum())
+                if pred_c > 0 and obs_c > 0 and team in away_params:
+                    s = w_a.sum() / (w_a.sum() + 25.0)
+                    a0, _ = away_params[team]
+                    away_params[team] = (a0, dfn0 + s * float(np.log(obs_c / pred_c)))
         model.params_home = home_params or None
         model.params_away = away_params or None
     return model
