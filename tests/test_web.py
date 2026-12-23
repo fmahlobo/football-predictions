@@ -108,7 +108,11 @@ def test_run_fetch_predict_uses_press_day(tmp_path, monkeypatch):
     import football_predictions.web as web_mod
     from football_predictions.web import _run_fetch_predict
 
-    press = date(2026, 12, 20)
+    # Press day must be in the future relative to the wall clock: the ledger
+    # refuses late (already-kicked-off) rows, so a fixed past date rots.
+    from datetime import datetime as _dt
+
+    press = _dt.now().date() + timedelta(days=2)
     captured = {}
 
     def fake_g(days=7, start=None, leagues=None, fetcher=None):
