@@ -119,6 +119,12 @@ def append_predictions(rows: pd.DataFrame, path: Path, now: datetime | None = No
         combined = combined.sort_values(["date", "competition", "home"], kind="stable").reset_index(drop=True)
         path.parent.mkdir(parents=True, exist_ok=True)
         combined.to_csv(path, index=False)
+    elif not path.exists():
+        # All rows skipped (late/duplicate): still materialise an empty
+        # ledger so later reads (e.g. /history on a fresh checkout) don't
+        # crash with FileNotFoundError.
+        path.parent.mkdir(parents=True, exist_ok=True)
+        pd.DataFrame(columns=LEDGER_COLUMNS).to_csv(path, index=False)
     return len(new_rows), skipped
 
 
