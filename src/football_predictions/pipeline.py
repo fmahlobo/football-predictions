@@ -94,7 +94,16 @@ def finalize(clean_dir: Path = Path("clean-data")) -> dict:
     all_matches.to_csv(clean_dir / "all_matches.csv", index=False)
     features_all.to_csv(clean_dir / "features_model.csv", index=False)
     preds_all.to_csv(clean_dir / "predictions.csv", index=False)
-    fx_all.to_csv(clean_dir / "fixture_predictions.csv", index=False)
+    # Guard: parts fixtures are only written by backtest fixture prediction
+    # (usually empty). predict-fixtures owns the live fixture_predictions.csv;
+    # never let an empty parts assembly clobber a good live file (recurring
+    # daily-run failure when the fixture fetch fails after finalize).
+    fx_path = clean_dir / "fixture_predictions.csv"
+    if len(fx_all) or not fx_path.exists():
+        fx_all.to_csv(fx_path, index=False)
+    else:
+        print(f"finalize: parts have no fixtures — keeping existing {fx_path} "
+              f"(predict-fixtures owns it)")
 
     metrics = compute_metrics(preds_all) if len(preds_all) else pd.DataFrame()
     metrics.to_csv(clean_dir / "metrics.csv", index=False)
